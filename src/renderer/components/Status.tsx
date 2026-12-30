@@ -1,7 +1,7 @@
 import { ApiError, errorMessage } from '../lib/api'
 
-export function Skeleton({ className = '' }: { className?: string }): React.JSX.Element {
-  return <div aria-hidden="true" className={`animate-pulse rounded-lg bg-zinc-800/70 ${className}`} />
+export function Skeleton({ className = '', animated = true }: { className?: string; animated?: boolean }): React.JSX.Element {
+  return <div aria-hidden="true" className={`rounded-lg bg-zinc-800/70 ${animated ? 'animate-pulse' : ''} ${className}`} />
 }
 
 export function ErrorBanner({

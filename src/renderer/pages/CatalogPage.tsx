@@ -44,13 +44,6 @@ export function CatalogPage({ initialGenreId, initialQuery = '', onOpenTitle }: 
     return () => window.clearTimeout(timer)
   }, [query])
 
-  const genres = useQuery({
-    queryKey: ['genres'],
-    networkMode: 'always',
-    queryFn: () => apiCall(window.yumiko.catalog.genres()),
-    staleTime: 24 * 60 * 60 * 1000
-  })
-
   const tooShort = debouncedQuery.length === 1
   const catalog = useInfiniteQuery({
     queryKey: ['catalog', { query: debouncedQuery, genreIds, type, status, year, sort }],
@@ -72,6 +65,14 @@ export function CatalogPage({ initialGenreId, initialQuery = '', onOpenTitle }: 
       ),
     initialPageParam: 0,
     getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.offset + lastPage.limit : undefined)
+  })
+
+  const genres = useQuery({
+    queryKey: ['genres'],
+    enabled: tooShort || !catalog.isPending,
+    networkMode: 'always',
+    queryFn: () => apiCall(window.yumiko.catalog.genres()),
+    staleTime: 24 * 60 * 60 * 1000
   })
 
   const sentinel = useRef<HTMLDivElement | null>(null)
@@ -157,7 +158,7 @@ export function CatalogPage({ initialGenreId, initialQuery = '', onOpenTitle }: 
             Не удалось получить жанры и типы. <button type="button" className="underline" onClick={() => void genres.refetch()}>Повторить</button>
           </div> : null}
           <FilterSection title="Жанры">
-            {genres.isPending ? <Skeleton className="h-16" /> : null}
+            {genres.isPending ? <Skeleton animated={false} className="h-16" /> : null}
             <div className="max-h-[320px] overflow-y-auto pr-1">
               <div className="flex flex-wrap gap-1.5">
                 {genres.data?.genres.map((genre) => (
@@ -234,7 +235,7 @@ export function CatalogPage({ initialGenreId, initialQuery = '', onOpenTitle }: 
           ) : catalog.isPending ? (
             <div className="cinema-card-grid">
               {Array.from({ length: 12 }).map((_, index) => (
-                  <Skeleton key={index} className="aspect-[2/3]" />
+                <Skeleton key={index} animated={false} className="aspect-[2/3]" />
               ))}
             </div>
           ) : catalog.isError && items.length === 0 ? (
