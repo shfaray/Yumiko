@@ -103,7 +103,7 @@ test('сравнительный замер каталога, переходов
 
     transitions.push(await transition(page, card(1), heading('Замер тайтла 001')))
     transitions.push(await transition(page, section('Загрузки'), heading('Загрузки')))
-    const ready = page.getByRole('button', { name: /^Готово · 1$/ })
+    const ready = page.getByRole('button', { name: /^Готово (?:· )?1$/ })
     await ready.click()
 
     const video = page.locator('video')
