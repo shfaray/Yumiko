@@ -18,7 +18,7 @@ const catalog = perf ? Array.from({ length: 500 }, (_, index) => ({
   ...title,
   anime_id: title.anime_id + index,
   title: `Замер тайтла ${String(index + 1).padStart(3, '0')}`,
-  poster: Object.fromEntries(Object.keys(title.poster).map((size) => [size, `//static.yani.tv/perf/${index}.jpg`]))
+  poster: Object.fromEntries(Object.keys(title.poster).map((size) => [size, `//static.yani.tv/posters/perf/${index}.jpg`]))
 })) : [title]
 
 app.setPath('userData', process.env.YUMIKO_SMOKE_PROFILE)
@@ -37,7 +37,7 @@ net.fetch = async (input, init) => {
     if (url.pathname === `/anime/${title.anime_id}`) return Response.json({ response: perf ? catalog[0] : title })
     if (url.pathname.endsWith('/videos')) return Response.json({ response: [{ ...video, duration: 20, skips: {} }] })
   }
-  if (perf && url.hostname === 'static.yani.tv' && /^\/perf\/\d+\.jpg$/.test(url.pathname)) {
+  if (perf && url.hostname === 'static.yani.tv' && /^\/posters\/perf\/\d+\.jpg$/.test(url.pathname)) {
     return new Response(readFileSync(join(process.env.YUMIKO_SMOKE_MEDIA, 'poster.jpg')), {
       headers: { 'content-type': 'image/jpeg' }
     })

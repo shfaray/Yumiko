@@ -24,6 +24,27 @@ async function transition(page: Page, action: Locator, ready: Locator): Promise<
   })
 }
 
+async function catalogTransition(page: Page, action: Locator): Promise<number> {
+  await action.evaluate((element) => {
+    element.addEventListener('click', () => {
+      performance.mark('catalog-click')
+      const observer = new MutationObserver(() => {
+        const card = Array.from(document.querySelectorAll('button')).find((button) =>
+          button.textContent.includes('Замер тайтла 001'))
+        if (!card) return
+        observer.disconnect()
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          performance.measure('catalog-transition', 'catalog-click')
+        }))
+      })
+      observer.observe(document.body, { childList: true, subtree: true })
+    }, { once: true, capture: true })
+  })
+  await action.click()
+  await page.waitForFunction(() => performance.getEntriesByName('catalog-transition').length > 0)
+  return page.evaluate(() => performance.getEntriesByName('catalog-transition')[0]!.duration)
+}
+
 test('сравнительный замер каталога, переходов и локального эпизода', async () => {
   test.skip(process.env.YUMIKO_PERF !== '1', 'Отдельный запуск: npm run perf:baseline')
   test.setTimeout(150_000)
@@ -68,7 +89,12 @@ test('сравнительный замер каталога, переходов
     const card = (id: number) => page.getByRole('button', { name: new RegExp(`Замер тайтла ${String(id).padStart(3, '0')}`) })
     const heading = (name: string) => page.getByRole('heading', { name, exact: true })
     const catalog = section('Каталог')
-    const transitions = [await transition(page, catalog, card(1))]
+    // Начинаем переход после загрузки главной, чтобы не измерять запуск окна.
+    await page.getByRole('heading', { name: 'Популярное', exact: true })
+      .locator('..').getByRole('button', { name: /Замер тайтла 001/ }).waitFor()
+    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+    const transitions = [await catalogTransition(page, catalog)]
+    await expect.poll(() => card(1).locator('img').evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(320)
 
     for (let i = 30; i < 500; i += 30) {
       await card(i).scrollIntoViewIfNeeded()
