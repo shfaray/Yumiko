@@ -38,7 +38,18 @@ const api: YumikoApi = {
     dubQuality: (args) => ipcRenderer.invoke(IPC_CHANNELS.streamDubQuality, args),
     close: () => ipcRenderer.invoke(IPC_CHANNELS.streamClose)
   },
+  downloads: {
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.downloadsList),
+    options: (target) => ipcRenderer.invoke(IPC_CHANNELS.downloadsOptions, target),
+    enqueue: (args) => ipcRenderer.invoke(IPC_CHANNELS.downloadsEnqueue, args),
+    action: (id, action) => ipcRenderer.invoke(IPC_CHANNELS.downloadsAction, id, action)
+  },
   events: {
+    onDownloadsChanged: (listener) => {
+      const handler = (): void => listener()
+      ipcRenderer.on(IPC_EVENTS.downloadsChanged, handler)
+      return () => { ipcRenderer.removeListener(IPC_EVENTS.downloadsChanged, handler) }
+    },
     onCacheUpdated: (listener) => {
       const handler = (_event: unknown, payload: CacheUpdatedEvent): void => listener(payload)
       ipcRenderer.on(IPC_EVENTS.cacheUpdated, handler)

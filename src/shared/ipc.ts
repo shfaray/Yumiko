@@ -39,6 +39,9 @@ import {
 } from './domain'
 import type { AppError } from './errors'
 import { settingsPatchSchema, settingsSchema } from './settings'
+import { downloadActionSchema, downloadArgsSchema, downloadEntrySchema, downloadIdSchema, downloadListSchema,
+  downloadOptionsSchema, downloadTargetSchema, type DownloadAction, type DownloadArgs, type DownloadEntry,
+  type DownloadList, type DownloadOptions, type DownloadTarget } from './downloads'
 
 /** Версия контракта IPC. Ломающее изменение — новая версия и запись в ADR. */
 export const IPC_SCHEMA_VERSION = 1
@@ -123,7 +126,11 @@ export const ipcContract = {
   [IPC_CHANNELS.streamClose]: {
     args: z.tuple([]),
     result: z.boolean()
-  }
+  },
+  [IPC_CHANNELS.downloadsList]: { args: z.tuple([]), result: downloadListSchema },
+  [IPC_CHANNELS.downloadsOptions]: { args: z.tuple([downloadTargetSchema]), result: downloadOptionsSchema },
+  [IPC_CHANNELS.downloadsEnqueue]: { args: z.tuple([downloadArgsSchema]), result: downloadEntrySchema },
+  [IPC_CHANNELS.downloadsAction]: { args: z.tuple([downloadIdSchema, downloadActionSchema]), result: z.boolean() }
 } as const
 
 export type IpcContract = typeof ipcContract
@@ -170,6 +177,13 @@ export interface YumikoApi {
   }
   events: {
     onCacheUpdated: (listener: (event: CacheUpdatedEvent) => void) => () => void
+    onDownloadsChanged: (listener: () => void) => () => void
+  }
+  downloads: {
+    list: () => Promise<IpcResult<DownloadList>>
+    options: (target: DownloadTarget) => Promise<IpcResult<DownloadOptions>>
+    enqueue: (args: DownloadArgs) => Promise<IpcResult<DownloadEntry>>
+    action: (id: string, action: DownloadAction) => Promise<IpcResult<boolean>>
   }
 }
 

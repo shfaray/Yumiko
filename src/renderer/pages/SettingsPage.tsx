@@ -50,6 +50,11 @@ export function SettingsPage({ settings, onPatch }: SettingsPageProps): React.JS
             />
           </SettingRow>
 
+          <SettingRow label="Спрашивать качество загрузки" hint="Показывать выбор качества перед загрузкой эпизода">
+            <Toggle checked={!settings.skipDownloadQualityPrompt} disabled={pending}
+              onChange={(checked) => void patch({ skipDownloadQualityPrompt: !checked })} />
+          </SettingRow>
+
           <SettingRow label="Тема" hint="Тёмная включена по умолчанию">
             <Select
               disabled={pending}

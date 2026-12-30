@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { protocol } from 'electron'
 import type { PosterCache } from '../source/posters'
+import { DOWNLOAD_SCHEME } from './download-protocol'
 
 export const POSTER_SCHEME = 'yumi-poster'
 
@@ -10,7 +11,8 @@ export function registerPosterScheme(): void {
     {
       scheme: POSTER_SCHEME,
       privileges: { standard: true, secure: true, supportFetchAPI: true }
-    }
+    },
+    { scheme: DOWNLOAD_SCHEME, privileges: { standard: true, secure: true, stream: true } }
   ])
 }
 

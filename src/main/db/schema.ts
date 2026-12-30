@@ -1,4 +1,5 @@
-import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import type { DownloadEntry } from '../../shared/downloads'
 
 /**
  * Служебные пары ключ-значение. Нужны этапу 1 как первая миграция и место
@@ -81,3 +82,22 @@ export const watchHistory = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.titleId, table.episodeNumber] })]
 )
+
+export const downloads = sqliteTable('downloads', {
+  id: text('id').primaryKey(),
+  titleId: integer('title_id').notNull(),
+  episodeNumber: real('episode_number').notNull(),
+  dub: text('dub').notNull(),
+  playerId: integer('player_id'),
+  quality: text('quality').$type<DownloadEntry['quality']>().notNull(),
+  title: text('title').notNull(),
+  poster: text('poster'),
+  state: text('state').$type<DownloadEntry['state']>().notNull(),
+  bytesDone: integer('bytes_done').notNull().default(0),
+  bytesTotal: integer('bytes_total'),
+  segmentsDone: integer('segments_done').notNull().default(0),
+  segmentsTotal: integer('segments_total').notNull().default(0),
+  errorCode: text('error_code').$type<DownloadEntry['errorCode']>(),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull()
+}, (table) => [uniqueIndex('downloads_episode_quality').on(table.titleId, table.episodeNumber, table.dub, table.quality)])

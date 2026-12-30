@@ -11,6 +11,7 @@ export const settingsSchema = z.object({
   version: z.literal(1),
   theme: themeSchema,
   defaultQuality: qualitySchema,
+  skipDownloadQualityPrompt: z.boolean(),
   autoSkipOpening: z.boolean(),
   autoplayNext: z.boolean(),
   posterCacheLimitMb: posterCacheLimitSchema
@@ -28,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   version: 1,
   theme: 'dark',
   defaultQuality: '720p',
+  skipDownloadQualityPrompt: false,
   autoSkipOpening: false,
   autoplayNext: true,
   posterCacheLimitMb: 500

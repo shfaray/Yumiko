@@ -6,7 +6,8 @@ import { CatalogPage } from './pages/CatalogPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { HomePage } from './pages/HomePage'
 import { LibraryPage } from './pages/LibraryPage'
-import { DownloadsPage } from './pages/SimplePages'
+import { DownloadsPage } from './pages/DownloadsPage'
+import { useDownloads } from './components/DownloadButton'
 import { SettingsPage } from './pages/SettingsPage'
 import { PlayerPage } from './pages/PlayerPage'
 import { TitlePage } from './pages/TitlePage'
@@ -15,13 +16,19 @@ type Route =
   | { name: 'home' | 'library' | 'history' | 'downloads' | 'settings' }
   | { name: 'catalog'; genreId?: number }
   | { name: 'title'; id: number; from: 'home' | 'catalog'; genreId?: number }
-  | { name: 'player'; titleId: number; episodeNumber: number; dub?: string; playerId?: number }
+  | { name: 'player'; titleId: number; episodeNumber: number; dub?: string; playerId?: number; downloadId?: string }
 
 export function App(): React.JSX.Element {
   const [route, setRoute] = useState<Route>({ name: 'home' })
   const [settings, setSettings] = useState<Settings | null>(null)
   const [error, setError] = useState<string | null>(null)
   const queryClient = useQueryClient()
+  const downloads = useDownloads()
+  const downloadCount = downloads.data?.entries.filter(({ state }) => state === 'running' || state === 'queued').length ?? 0
+
+  useEffect(() => window.yumiko.events.onDownloadsChanged(() => {
+    void queryClient.invalidateQueries({ queryKey: ['downloads'] })
+  }), [queryClient])
 
   useEffect(() => {
     let cancelled = false
@@ -101,7 +108,7 @@ export function App(): React.JSX.Element {
 
   return (
     <div className="flex h-full bg-zinc-950 text-zinc-100">
-      <Sidebar active={activePage} onNavigate={navigate} />
+      <Sidebar active={activePage} onNavigate={navigate} downloadCount={downloadCount} />
       <main className="relative flex min-w-0 flex-1 flex-col">
         {error ? (
           <div className="border-b border-red-900/60 bg-red-950/40 px-8 py-2 text-xs text-red-300">{error}</div>
@@ -115,6 +122,9 @@ export function App(): React.JSX.Element {
           <TitlePage
             key={route.id}
             id={route.id}
+            settings={settings}
+            onSettings={setSettings}
+            onDownloads={() => navigate('downloads')}
             onBack={() =>
               setRoute(route.from === 'catalog' ? { name: 'catalog', genreId: route.genreId } : { name: 'home' })
             }
@@ -125,19 +135,23 @@ export function App(): React.JSX.Element {
         ) : null}
         {route.name === 'player' ? (
           <PlayerPage
-            key={`${route.titleId}-${route.episodeNumber}-${route.dub ?? ''}-${route.playerId ?? ''}`}
+            key={`${route.titleId}-${route.episodeNumber}-${route.dub ?? ''}-${route.playerId ?? ''}-${route.downloadId ?? ''}`}
             titleId={route.titleId}
             episodeNumber={route.episodeNumber}
             dub={route.dub}
             playerId={route.playerId}
+            downloadId={route.downloadId}
+            onDownloads={() => navigate('downloads')}
             settings={settings}
-            onExit={() => setRoute({ name: 'title', id: route.titleId, from: 'home' })}
+            onSettings={setSettings}
+            onExit={() => setRoute(route.downloadId ? { name: 'downloads' } : { name: 'title', id: route.titleId, from: 'home' })}
             onPlay={(episodeNumber, dub, playerId) => openPlayer(route.titleId, episodeNumber, dub, playerId)}
           />
         ) : null}
         {route.name === 'library' ? <LibraryPage onOpenTitle={openTitle} /> : null}
         {route.name === 'history' ? <HistoryPage onOpenTitle={openTitle} /> : null}
-        {route.name === 'downloads' ? <DownloadsPage /> : null}
+        {route.name === 'downloads' ? <DownloadsPage onPlay={(entry) => setRoute({ name: 'player', titleId: entry.titleId,
+          episodeNumber: entry.episodeNumber, dub: entry.dub, playerId: entry.playerId, downloadId: entry.id })} /> : null}
         {route.name === 'settings' ? <SettingsPage settings={settings} onPatch={patchSettings} /> : null}
       </main>
     </div>

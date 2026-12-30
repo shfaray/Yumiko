@@ -6,13 +6,17 @@ import type { Settings } from '../../shared/settings'
 import { apiCall, errorMessage } from '../lib/api'
 import { dubQualityLabel, useDubQualities } from '../lib/dub-quality'
 import { formatDuration } from '../lib/format'
+import { DownloadButton } from '../components/DownloadButton'
 
 interface PlayerPageProps {
   titleId: number
   episodeNumber: number
   dub?: string
   playerId?: number
+  downloadId?: string
+  onDownloads: () => void
   settings: Settings | null
+  onSettings: (settings: Settings) => void
   onExit: () => void
   onPlay: (episodeNumber: number, dub?: string, playerId?: number) => void
 }
@@ -47,20 +51,26 @@ export function PlayerPage({
   episodeNumber,
   dub,
   playerId,
+  downloadId,
+  onDownloads,
   settings,
+  onSettings,
   onExit,
   onPlay
 }: PlayerPageProps): React.JSX.Element {
   const titleQuery = useQuery({
     queryKey: ['title', titleId],
+    networkMode: 'always',
     queryFn: () => apiCall(window.yumiko.title.get(titleId))
   })
   const episodesQuery = useQuery({
     queryKey: ['episodes', titleId],
+    networkMode: 'always',
     queryFn: () => apiCall(window.yumiko.title.episodes(titleId))
   })
   const progressQuery = useQuery({
     queryKey: ['progress', titleId, episodeNumber],
+    networkMode: 'always',
     queryFn: () => apiCall(window.yumiko.progress.get(titleId, episodeNumber))
   })
 
@@ -115,7 +125,7 @@ export function PlayerPage({
     setEnded(false)
     setNextCountdown(null)
     try {
-      const result = await apiCall(window.yumiko.stream.resolve({ titleId, episodeNumber, dub, playerId }))
+      const result = await apiCall(window.yumiko.stream.resolve({ titleId, episodeNumber, dub, playerId, downloadId }))
       if (requestId.current !== id) {
         return
       }
@@ -130,7 +140,7 @@ export function PlayerPage({
         setResolving(false)
       }
     }
-  }, [titleId, episodeNumber, dub, playerId])
+  }, [titleId, episodeNumber, dub, playerId, downloadId])
 
   resolveRef.current = () => {
     void resolveStream()
@@ -159,7 +169,7 @@ export function PlayerPage({
       positionSeconds: video.ended ? video.duration : position,
       durationSeconds: video.duration,
       dub: stream?.ok ? stream.dub : undefined,
-      playerId: stream?.ok ? stream.playerId : undefined
+      playerId: stream?.ok && stream.playerId > 0 ? stream.playerId : undefined
     })
   }, [titleId, episodeNumber, stream])
 
@@ -257,13 +267,19 @@ export function PlayerPage({
       hls.attachMedia(video)
     }
 
-    if (Hls.isSupported()) {
+    const onLocalError = (): void => setPlaybackError('Не удалось открыть сохранённый эпизод')
+    if (stream.kind === 'mp4') {
+      video.addEventListener('error', onLocalError)
+      video.src = stream.url
+      void video.play().catch(() => undefined)
+    } else if (Hls.isSupported()) {
       attach()
     } else {
       video.src = stream.url
     }
 
     return () => {
+      video.removeEventListener('error', onLocalError)
       hlsRef.current?.destroy()
       hlsRef.current = null
       video.removeAttribute('src')
@@ -558,7 +574,7 @@ export function PlayerPage({
           togglePlay()
         }}
         onDoubleClick={toggleFullscreen}
-        crossOrigin="anonymous"
+        crossOrigin={stream?.ok && stream.kind === 'mp4' ? undefined : 'anonymous'}
       >
         {subtitleTracks.map((track) => (
           <track
@@ -575,7 +591,13 @@ export function PlayerPage({
         <StatusScreen title="Готовим поток…" subtitle="Соединяемся с хостинг-плеером" spinner />
       ) : null}
 
-      {!resolving && stream && !stream.ok ? (
+      {!resolving && stream && !stream.ok && (stream.reason === 'offline' || stream.reason === 'not_found') ? (
+        <StatusScreen title={stream.reason === 'offline' ? 'Этот эпизод не скачан' : 'Загрузка недоступна'}
+          subtitle="Сохранённые эпизоды доступны без сети."
+          actions={<button type="button" onClick={onDownloads}>Открыть загрузки</button>} />
+      ) : null}
+
+      {!resolving && stream && !stream.ok && stream.reason !== 'offline' && stream.reason !== 'not_found' ? (
         <NoStreamScreen
           dubs={dubs.map((entry) => entry.name)}
           dubQualities={dubQualities}
@@ -828,7 +850,10 @@ export function PlayerPage({
                   </MenuButton>
                 ) : null}
 
-                {dubs.length > 1 ? (
+                {stream.kind === 'hls' ? <DownloadButton target={{ titleId, episodeNumber, dub: stream.dub, playerId: stream.playerId }}
+                  settings={settings} onSettings={onSettings} /> : null}
+
+                {stream.kind === 'hls' && dubs.length > 1 ? (
                   <MenuButton
                     label={stream.dub}
                     open={menu === 'dub'}

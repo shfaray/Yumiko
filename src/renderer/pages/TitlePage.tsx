@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { DubQuality, LibraryStatus, TitleDetails, TitleEpisodes } from '../../shared/domain'
+import type { Settings } from '../../shared/settings'
+import { DownloadButton, downloadSize, useDownloads } from '../components/DownloadButton'
 import { useLibraryMutation } from '../components/ContinueWatching'
 import { PosterImage } from '../components/PosterImage'
 import { ErrorBanner, Skeleton, StaleBanner } from '../components/Status'
@@ -11,30 +13,38 @@ import { LIBRARY_STATUS_LABELS, LIBRARY_STATUS_ORDER } from '../lib/labels'
 
 interface TitlePageProps {
   id: number
+  settings: Settings | null
+  onSettings: (settings: Settings) => void
+  onDownloads: () => void
   onBack: () => void
   onOpenTitle: (id: number) => void
   onGenre: (id: number) => void
   onPlay: (episodeNumber: number, dub?: string, playerId?: number) => void
 }
 
-export function TitlePage({ id, onBack, onOpenTitle, onGenre, onPlay }: TitlePageProps): React.JSX.Element {
+export function TitlePage({ id, settings, onSettings, onDownloads, onBack, onOpenTitle, onGenre, onPlay }: TitlePageProps): React.JSX.Element {
   const title = useQuery({
     queryKey: ['title', id],
+    networkMode: 'always',
     queryFn: () => apiCall(window.yumiko.title.get(id))
   })
   const episodes = useQuery({
     queryKey: ['episodes', id],
+    networkMode: 'always',
     queryFn: () => apiCall(window.yumiko.title.episodes(id))
   })
   const library = useQuery({
     queryKey: ['library'],
+    networkMode: 'always',
     queryFn: () => apiCall(window.yumiko.library.list())
   })
   const continueQuery = useQuery({
     queryKey: ['continue'],
+    networkMode: 'always',
     queryFn: () => apiCall(window.yumiko.progress.continueWatching())
   })
   const libraryMutation = useLibraryMutation()
+  const offline = useDownloads().data?.offline ?? false
   const libraryStatus = library.data?.find((entry) => entry.titleId === id)?.status ?? null
   const resume = continueQuery.data?.find((entry) => entry.titleId === id)
   const episodesData = episodes.data?.data
@@ -74,7 +84,7 @@ export function TitlePage({ id, onBack, onOpenTitle, onGenre, onPlay }: TitlePag
     <div className="flex flex-col gap-6 overflow-y-auto px-8 py-7">
       <BackButton onBack={onBack} />
 
-      {title.data.stale || title.data.offline ? <StaleBanner offline={title.data.offline} /> : null}
+      {title.data.stale || title.data.offline || offline ? <StaleBanner offline={title.data.offline || offline} /> : null}
 
       <TitleHead
         details={details}
@@ -92,6 +102,10 @@ export function TitlePage({ id, onBack, onOpenTitle, onGenre, onPlay }: TitlePag
       />
 
       <EpisodeSection
+        titleId={id}
+        settings={settings}
+        onSettings={onSettings}
+        onDownloads={onDownloads}
         episodes={episodes.data?.data}
         dubQualities={dubQualities}
         loading={episodes.isPending}
@@ -327,6 +341,10 @@ function Chip({ children, accent = false }: { children: React.ReactNode; accent?
 }
 
 function EpisodeSection({
+  titleId,
+  settings,
+  onSettings,
+  onDownloads,
   episodes,
   dubQualities,
   loading,
@@ -335,6 +353,10 @@ function EpisodeSection({
   episodeCount,
   onPlay
 }: {
+  titleId: number
+  settings: Settings | null
+  onSettings: (settings: Settings) => void
+  onDownloads: () => void
   episodes: TitleEpisodes | undefined
   dubQualities: ReadonlyMap<string, DubQuality>
   loading: boolean
@@ -345,6 +367,9 @@ function EpisodeSection({
 }): React.JSX.Element {
   const [dubName, setDubName] = useState<string | null>(null)
   const [playerId, setPlayerId] = useState<number | null>(null)
+  const downloads = useDownloads().data
+  const offline = downloads?.offline ?? false
+  const entries = downloads?.entries.filter((entry) => entry.titleId === titleId) ?? []
 
   useEffect(() => {
     if (!episodes || episodes.dubs.length === 0) {
@@ -365,6 +390,9 @@ function EpisodeSection({
 
   const dub = episodes?.dubs.find((entry) => entry.name === dubName) ?? episodes?.dubs[0]
   const player = dub?.players.find((entry) => entry.id === playerId) ?? dub?.players[0]
+  const visibleEpisodes = player?.episodes.slice() ?? []
+  const ready = (number: string) => entries.find((entry) => entry.state === 'done' && entry.episodeNumber === Number(number))
+  if (offline) visibleEpisodes.sort((a, b) => Number(Boolean(ready(b.number))) - Number(Boolean(ready(a.number))))
 
   return (
     <section className="flex flex-col gap-3">
@@ -428,7 +456,10 @@ function EpisodeSection({
           ) : null}
 
           <div className="flex flex-col gap-1.5">
-            {player?.episodes.map((episode) => (
+            {visibleEpisodes.map((episode) => {
+              const local = ready(episode.number)
+              const current = entries.find((entry) => entry.episodeNumber === Number(episode.number) && entry.dub === dub?.name)
+              return (
               <div
                 key={`${episode.videoId}`}
                 className="grid grid-cols-[56px_1fr_auto_auto] items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900/40 px-3 py-2.5"
@@ -439,23 +470,36 @@ function EpisodeSection({
                 <div className="flex min-w-0 flex-col">
                   <span className="text-sm text-zinc-200">Серия {episode.number}</span>
                   <span className="text-[11px] text-zinc-500">
-                    {player.name}
+                    {player?.name}
                     {episode.duration > 0 ? ` · ${formatDuration(episode.duration)}` : ''}
                   </span>
+                  {local ? <span className="text-xs text-emerald-300">Скачано · {downloadSize(local.bytesDone)}</span> : null}
+                  {offline && !local ? <span className="text-xs text-zinc-500">Этот эпизод не скачан</span> : null}
+                  {current && current.state !== 'done' ? <button type="button" className="w-fit text-xs text-zinc-400" onClick={onDownloads}>
+                    {current.state === 'running' && current.segmentsTotal ? `Загрузка: ${Math.floor(100 * current.segmentsDone / current.segmentsTotal)}%` :
+                      current.state === 'queued' ? `В очереди (${(downloads?.entries.filter(({ state }) => state === 'queued').indexOf(current) ?? -1) + 1})` :
+                        current.state === 'failed' ? 'Ошибка загрузки · Повторить' : 'Открыть загрузки'}
+                  </button> : null}
                 </div>
                 <div className="flex gap-1">
                   {episode.opening ? <Mark label="OP" /> : null}
                   {episode.ending ? <Mark label="ED" /> : null}
                 </div>
+                <div className="flex gap-2">
+                {dub && (player?.id === 3 || player?.id === 4) ? <DownloadButton
+                  target={{ titleId, episodeNumber: Number(episode.number), dub: dub.name, playerId: player.id }}
+                  settings={settings} onSettings={onSettings} /> : null}
                 <button
                   type="button"
-                  onClick={() => onPlay(Number(episode.number), dub?.name, player?.id)}
+                  onClick={() => offline && !local ? onDownloads() : onPlay(Number(episode.number), dub?.name, player?.id)}
                   className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 transition-colors hover:border-red-600 hover:text-white"
                 >
-                  Смотреть
+                  {offline && !local ? 'Открыть загрузки' : 'Смотреть'}
                 </button>
+                </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         </>
       )}

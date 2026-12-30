@@ -9,6 +9,7 @@ import type { HistoryRepository } from '../db/history'
 import type { LibraryRepository } from '../db/library'
 import type { ProgressRepository } from '../db/progress'
 import type { StreamService } from '../media/service'
+import type { DownloadsService } from '../media/downloads'
 
 export interface IpcDependencies {
   settings: SettingsStore
@@ -17,6 +18,7 @@ export interface IpcDependencies {
   library: LibraryRepository
   history: HistoryRepository
   stream: StreamService
+  downloads: Pick<DownloadsService, 'list' | 'options' | 'enqueue' | 'action' | 'playback'>
 }
 
 interface ArgsSchema<A extends readonly unknown[]> {
@@ -35,7 +37,7 @@ export function broadcastCacheUpdated(key: string): void {
  * Регистрирует доменные команды. Аргументы валидируются zod до вызова
  * домена, невалидный аргумент — `bad_request`, а не падение main.
  */
-export function registerIpcHandlers({ settings, source, progress, library, history, stream }: IpcDependencies): void {
+export function registerIpcHandlers({ settings, source, progress, library, history, stream, downloads }: IpcDependencies): void {
   handle(IPC_CHANNELS.settingsGet, ipcContract[IPC_CHANNELS.settingsGet], () => settings.get())
 
   handle(IPC_CHANNELS.settingsSet, ipcContract[IPC_CHANNELS.settingsSet], (patch) => {
@@ -68,9 +70,13 @@ export function registerIpcHandlers({ settings, source, progress, library, histo
     history.remove(titleId, episodeNumber)
   )
 
-  handle(IPC_CHANNELS.streamResolve, ipcContract[IPC_CHANNELS.streamResolve], (args) => stream.resolve(args))
+  handle(IPC_CHANNELS.streamResolve, ipcContract[IPC_CHANNELS.streamResolve], (args) => downloads.playback(args) ?? stream.resolve(args))
   handle(IPC_CHANNELS.streamDubQuality, ipcContract[IPC_CHANNELS.streamDubQuality], (args) => stream.dubQuality(args))
   handle(IPC_CHANNELS.streamClose, ipcContract[IPC_CHANNELS.streamClose], () => stream.close())
+  handle(IPC_CHANNELS.downloadsList, ipcContract[IPC_CHANNELS.downloadsList], downloads.list)
+  handle(IPC_CHANNELS.downloadsOptions, ipcContract[IPC_CHANNELS.downloadsOptions], downloads.options)
+  handle(IPC_CHANNELS.downloadsEnqueue, ipcContract[IPC_CHANNELS.downloadsEnqueue], downloads.enqueue)
+  handle(IPC_CHANNELS.downloadsAction, ipcContract[IPC_CHANNELS.downloadsAction], downloads.action)
 }
 
 function handle<A extends readonly unknown[], Result extends z.ZodType>(

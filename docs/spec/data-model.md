@@ -34,7 +34,7 @@
 
 **Загрузка**. Ключ — `(title_id, episode_number, dub, quality)`.
 
-Поля: `id` (PK), `title_id`, `episode_number`, `dub`, `quality`, `file_path`, `bytes_total`, `bytes_done`, `state` (`queued` | `running` | `paused` | `done` | `failed`), `error_code`, `created_at`, `updated_at`.
+Поля: `id` (PK), `title_id`, `episode_number`, `dub`, `player_id`, `quality`, снимок названия и постера, `bytes_total`, `bytes_done`, `segments_total`, `segments_done`, `state` (`queued` | `running` | `paused` | `done` | `failed`), `error_code`, `created_at`, `updated_at`. Путь к файлу определяется по `id`.
 
 Инвариант: `state = done` требует существующего файла; при старте приложения записи `running` переводятся в `paused`.
 

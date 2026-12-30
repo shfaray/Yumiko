@@ -313,7 +313,7 @@ export const resolvedStreamSchema = z.discriminatedUnion('ok', [
     id: z.string(),
     playerId: z.number().int(),
     player: z.string(),
-    kind: z.literal('hls'),
+    kind: z.enum(['hls', 'mp4']),
     url: z.string(),
     urlKind: z.enum(['master', 'media']),
     qualities: z.array(streamQualitySchema),
@@ -341,7 +341,8 @@ export const streamResolveArgsSchema = z
     titleId: z.number().int().positive(),
     episodeNumber: z.number().positive(),
     dub: z.string().max(200).optional(),
-    playerId: z.number().int().positive().optional()
+    playerId: z.number().int().positive().optional(),
+    downloadId: z.uuid().optional()
   })
   .strict()
 

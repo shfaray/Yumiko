@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, Menu, net, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, Menu, net, protocol, session, shell } from 'electron'
 import { openDatabase, type DatabaseHandle } from './db'
 import { createHistoryRepository } from './db/history'
 import { createLibraryRepository } from './db/library'
@@ -15,12 +15,16 @@ import { createTitlesRepository } from './source/titles'
 import { registerPosterProtocol, registerPosterScheme } from './media/posters'
 import { electronStreamFetch } from './media/http'
 import { createStreamService, type StreamService } from './media/service'
+import { createDownloads, type DownloadsService } from './media/downloads'
+import { createDownloadHandler, DOWNLOAD_SCHEME } from './media/download-protocol'
+import { IPC_EVENTS } from '../shared/channels'
 
 registerPosterScheme()
 
 let mainWindow: BrowserWindow | null = null
 let database: DatabaseHandle | null = null
 let streamService: StreamService | null = null
+let downloadsService: DownloadsService | null = null
 
 app.setName('Yumiko')
 
@@ -74,7 +78,7 @@ function applyContentSecurityPolicy(): void {
       responseHeaders: {
         ...details.responseHeaders,
         'Content-Security-Policy': [
-          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: yumi-poster:; font-src 'self' data:; media-src 'self' blob: http://127.0.0.1:*; connect-src 'self' http://127.0.0.1:*"
+          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: yumi-poster:; font-src 'self' data:; media-src 'self' blob: yumi-media: http://127.0.0.1:*; connect-src 'self' http://127.0.0.1:*"
         ]
       }
     })
@@ -137,12 +141,17 @@ void app.whenReady().then(() => {
 
     const stream = createStreamService({ episodes: source.episodes, fetch: electronStreamFetch, isOnline: () => net.isOnline() })
     streamService = stream
+    const downloads = createDownloads({ db: database.db, root: join(userData, 'downloads'), source,
+      fetch: electronStreamFetch, isOnline: () => net.isOnline(), reveal: shell.showItemInFolder,
+      onChanged: () => mainWindow?.webContents.send(IPC_EVENTS.downloadsChanged) })
+    downloadsService = downloads
+    protocol.handle(DOWNLOAD_SCHEME, createDownloadHandler(downloads.localPath))
 
     registerPosterProtocol(posterCache)
     cache.purgeExpired(Math.floor(Date.now() / 1000))
     setInterval(() => cache.purgeExpired(Math.floor(Date.now() / 1000)), 60 * 60 * 1000).unref()
 
-    registerIpcHandlers({ settings, source, progress, library, history, stream })
+    registerIpcHandlers({ settings, source, progress, library, history, stream, downloads })
   } catch (error) {
     dialog.showErrorBox('Yumiko не запустилась', error instanceof Error ? error.message : String(error))
     app.quit()
@@ -165,6 +174,7 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => {
+  downloadsService?.stop()
   void streamService?.dispose()
   streamService = null
   database?.close()

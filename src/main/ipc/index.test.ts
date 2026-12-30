@@ -42,7 +42,8 @@ beforeEach(() => {
     progress,
     library,
     history,
-    stream
+    stream,
+    downloads: { list: vi.fn(), options: vi.fn(), enqueue: vi.fn(), action: vi.fn(), playback: vi.fn() }
   })
 })
 

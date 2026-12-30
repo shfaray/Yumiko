@@ -3,6 +3,7 @@ type PageId = 'home' | 'catalog' | 'library' | 'history' | 'downloads' | 'settin
 interface SidebarProps {
   active: PageId
   onNavigate: (page: PageId) => void
+  downloadCount: number
 }
 
 const NAV_ITEMS: ReadonlyArray<{ id: PageId; label: string }> = [
@@ -14,7 +15,7 @@ const NAV_ITEMS: ReadonlyArray<{ id: PageId; label: string }> = [
   { id: 'settings', label: 'Настройки' }
 ]
 
-export function Sidebar({ active, onNavigate }: SidebarProps): React.JSX.Element {
+export function Sidebar({ active, onNavigate, downloadCount }: SidebarProps): React.JSX.Element {
   return (
     <aside className="flex w-56 shrink-0 flex-col border-r border-zinc-800 bg-zinc-900/60">
       <div className="flex h-16 items-center gap-2 px-5">
@@ -38,12 +39,12 @@ export function Sidebar({ active, onNavigate }: SidebarProps): React.JSX.Element
               }`}
             >
               {item.label}
+              {item.id === 'downloads' && downloadCount > 0 ? <span className="ml-2 text-zinc-400">{downloadCount}</span> : null}
             </button>
           )
         })}
       </nav>
 
-      <div className="mt-auto px-5 py-4 text-xs text-zinc-600">MVP · этап 3</div>
     </aside>
   )
 }

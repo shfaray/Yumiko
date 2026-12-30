@@ -19,11 +19,16 @@ export const IPC_CHANNELS = {
   historyRemove: 'history.remove',
   streamResolve: 'stream.resolve',
   streamDubQuality: 'stream.dubQuality',
-  streamClose: 'stream.close'
+  streamClose: 'stream.close',
+  downloadsList: 'downloads.list',
+  downloadsOptions: 'downloads.options',
+  downloadsEnqueue: 'downloads.enqueue',
+  downloadsAction: 'downloads.action'
 } as const
 
 export const IPC_EVENTS = {
-  cacheUpdated: 'cache.updated'
+  cacheUpdated: 'cache.updated',
+  downloadsChanged: 'downloads.changed'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]
