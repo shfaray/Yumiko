@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Hls from 'hls.js'
 import type { DubQuality, ResolvedStream, StreamQuality, TitleEpisodes } from '../../shared/domain'
 import type { Settings } from '../../shared/settings'
 import { apiCall, errorMessage } from '../lib/api'
 import { dubQualityLabel, useDubQualities } from '../lib/dub-quality'
 import { formatDuration } from '../lib/format'
-import { DownloadButton } from '../components/DownloadButton'
+import { DownloadButton, useDownloads } from '../components/DownloadButton'
+import { PosterImage } from '../components/PosterImage'
 
 interface PlayerPageProps {
   titleId: number
@@ -15,6 +16,7 @@ interface PlayerPageProps {
   playerId?: number
   downloadId?: string
   onDownloads: () => void
+  onPlayDownload: (id: string) => void
   settings: Settings | null
   onSettings: (settings: Settings) => void
   onExit: () => void
@@ -53,11 +55,13 @@ export function PlayerPage({
   playerId,
   downloadId,
   onDownloads,
+  onPlayDownload,
   settings,
   onSettings,
   onExit,
   onPlay
 }: PlayerPageProps): React.JSX.Element {
+  const queryClient = useQueryClient()
   const titleQuery = useQuery({
     queryKey: ['title', titleId],
     networkMode: 'always',
@@ -91,7 +95,8 @@ export function PlayerPage({
   const [currentLevel, setCurrentLevel] = useState(-1)
   const [buffered, setBuffered] = useState(0)
   const [controlsVisible, setControlsVisible] = useState(true)
-  const [menu, setMenu] = useState<'quality' | 'speed' | 'subtitle' | 'dub' | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [changingDub, setChangingDub] = useState(false)
   const [subtitle, setSubtitle] = useState('off')
   const [ended, setEnded] = useState(false)
   const [nextCountdown, setNextCountdown] = useState<number | null>(null)
@@ -99,6 +104,10 @@ export function PlayerPage({
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const hlsRef = useRef<Hls | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const settingsButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    containerRef.current?.focus({ preventScroll: true })
+  }, [])
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const resumeApplied = useRef(false)
   const resumeOverride = useRef<number | null>(null)
@@ -107,6 +116,8 @@ export function PlayerPage({
   const resolveRef = useRef<() => void>(() => undefined)
 
   const details = titleQuery.data?.data
+  const local = useDownloads().data?.entries.find((entry) => entry.titleId === titleId &&
+    entry.episodeNumber === episodeNumber && entry.state === 'done' && entry.id !== downloadId)
   const episodes = episodesQuery.data?.data
   const dubQualities = useDubQualities(titleId, episodeNumber, episodes)
   const resumeAt = progressQuery.data && !progressQuery.data.completed ? progressQuery.data.positionSeconds : 0
@@ -126,6 +137,8 @@ export function PlayerPage({
     setBuffering(false)
     setPipError(false)
     setPlaybackError(null)
+    setMenuOpen(false)
+    setChangingDub(false)
     setEnded(false)
     setNextCountdown(null)
     try {
@@ -174,8 +187,13 @@ export function PlayerPage({
       durationSeconds: video.duration,
       dub: stream?.ok ? stream.dub : undefined,
       playerId: stream?.ok && stream.playerId > 0 ? stream.playerId : undefined
+    }).then((result) => {
+      if (!result.ok) return
+      queryClient.setQueryData(['progress', titleId, episodeNumber], result.data)
+      void queryClient.invalidateQueries({ queryKey: ['continue'] })
+      void queryClient.invalidateQueries({ queryKey: ['history'], refetchType: 'none' })
     })
-  }, [titleId, episodeNumber, stream])
+  }, [titleId, episodeNumber, queryClient, stream])
 
   useEffect(() => {
     const timer = setInterval(saveProgress, 5000)
@@ -236,7 +254,6 @@ export function PlayerPage({
         expiredRetry.current = false
       })
       hls.on(Hls.Events.LEVEL_SWITCHED, (_event, data) => {
-        setCurrentLevel(data.level)
         // Декодер пару секунд показывает прежний кадр — перечитываем высоту позже.
         setTimeout(() => {
           const actualHeight = video.videoHeight
@@ -446,10 +463,10 @@ export function PlayerPage({
     if (hideTimer.current) {
       clearTimeout(hideTimer.current)
     }
-    if (!menu && !ended && playing) {
+    if (!menuOpen && !ended && playing) {
       hideTimer.current = setTimeout(() => setControlsVisible(false), CONTROLS_TIMEOUT_MS)
     }
-  }, [menu, ended, playing])
+  }, [menuOpen, ended, playing])
 
   useEffect(() => {
     showControls()
@@ -492,10 +509,17 @@ export function PlayerPage({
     const onKey = (event: KeyboardEvent): void => {
       const target = event.target as HTMLElement | null
       if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey ||
-        document.querySelector('dialog[open]') || target?.isContentEditable || target?.closest('input, textarea, select')) {
+        document.querySelector('dialog[open]') || target?.isContentEditable) {
         return
       }
       const key = event.key.toLowerCase()
+      if (key === 'escape' && menuOpen && !event.repeat) {
+        event.preventDefault()
+        setMenuOpen(false)
+        settingsButton.current?.focus()
+        return
+      }
+      if (target?.closest('input, textarea, select') && key !== 'escape') return
       if (key === ' ' && target?.closest('button')) return
       showControls()
       if ((key === ' ' || key === 'k') && !event.repeat) {
@@ -536,7 +560,7 @@ export function PlayerPage({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [togglePlay, seekBy, toggleFullscreen, onExit, showControls, stream])
+  }, [togglePlay, seekBy, toggleFullscreen, onExit, showControls, stream, menuOpen])
 
   const skipMark = useMemo(() => {
     if (!currentEpisode) {
@@ -563,7 +587,12 @@ export function PlayerPage({
   const dubs = episodes?.dubs ?? []
   const title = details?.title ?? 'Эпизод'
   const subtitleTracks = stream?.ok ? stream.subtitles : []
-  const qualityMenuOpen = menu === 'quality'
+  const controlsShown = controlsVisible || menuOpen || buffering
+  const episodeSubtitle = [`Эпизод ${episodeNumber}`, stream?.ok ? stream.dub : dub].filter(Boolean).join(' · ')
+  const switchDub = (name: string): void => {
+    saveProgress()
+    onPlay(episodeNumber, name, undefined)
+  }
   const marks = currentEpisode
     ? [currentEpisode.opening, currentEpisode.ending].filter((mark): mark is { time: number; length: number } => Boolean(mark))
     : []
@@ -574,13 +603,10 @@ export function PlayerPage({
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-50 flex flex-col bg-black text-white"
+      tabIndex={-1}
+      className="cinema-watch fixed inset-0 z-50 flex flex-col bg-black text-white"
       onMouseMove={showControls}
-      onClick={() => {
-        if (menu) {
-          setMenu(null)
-        }
-      }}
+      onClick={() => setMenuOpen(false)}
     >
       <video
         ref={videoRef}
@@ -588,8 +614,8 @@ export function PlayerPage({
         playsInline
         onClick={(event) => {
           event.stopPropagation()
-          if (menu) {
-            setMenu(null)
+          if (menuOpen) {
+            setMenuOpen(false)
             return
           }
           togglePlay()
@@ -609,11 +635,14 @@ export function PlayerPage({
       </video>
 
       {resolving ? (
-        <StatusScreen title="Готовим поток…" subtitle="Соединяемся с хостинг-плеером" spinner />
+        <>
+          {details ? <PosterImage poster={details.poster} size="huge" alt="" eager className="absolute inset-0 size-full object-[center_25%]" /> : null}
+          <StatusScreen title="Готовим поток…" subtitle="Соединяемся с хостинг-плеером" loading />
+        </>
       ) : null}
       {buffering && !resolving && !playbackError ? (
         <div role="status" className="pointer-events-none absolute inset-0 grid place-items-center text-sm">
-          <span className="rounded-lg bg-black/75 px-4 py-2">Буферизация…</span>
+          <span className="cinema-watch-card flex items-center gap-3 px-4 py-2"><span className="cinema-watch-spinner" />Буферизация…</span>
         </div>
       ) : null}
       {pipError ? (
@@ -623,13 +652,17 @@ export function PlayerPage({
         </div>
       ) : null}
 
-      {!resolving && stream && !stream.ok && (stream.reason === 'offline' || stream.reason === 'not_found') ? (
-        <StatusScreen title={stream.reason === 'offline' ? 'Этот эпизод не скачан' : 'Загрузка недоступна'}
+      {!resolving && stream && !stream.ok && (stream.reason === 'offline' || (stream.reason === 'not_found' && downloadId)) ? (
+        <StatusScreen title={stream.reason === 'offline' ? 'Нет сети' : 'Загрузка недоступна'}
           subtitle="Сохранённые эпизоды доступны без сети."
-          actions={<button type="button" onClick={onDownloads}>Открыть загрузки</button>} />
+          actions={<>
+            {local ? <button type="button" onClick={() => onPlayDownload(local.id)}>Смотреть без сети</button> : null}
+            {stream.reason === 'offline' ? <button type="button" onClick={() => void resolveStream()}>Повторить</button> : null}
+            <button type="button" onClick={onDownloads}>Открыть загрузки</button>
+          </>} />
       ) : null}
 
-      {!resolving && stream && !stream.ok && stream.reason !== 'offline' && stream.reason !== 'not_found' ? (
+      {!resolving && stream && !stream.ok && stream.reason !== 'offline' && !(stream.reason === 'not_found' && downloadId) ? (
         <NoStreamScreen
           dubs={dubs.map((entry) => entry.name)}
           dubQualities={dubQualities}
@@ -639,46 +672,40 @@ export function PlayerPage({
             requestId.current += 1
             onPlay(episodeNumber, name, playerId)
           }}
-          onBack={onExit}
+          onOffline={local ? () => onPlayDownload(local.id) : undefined}
         />
       ) : null}
 
-      {playbackError ? (
+      {!resolving && playbackError ? (
         <StatusScreen
           title={playbackError}
           subtitle="Поток можно попробовать получить заново или выбрать другую озвучку"
           actions={
             <>
-              <button type="button" className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium" onClick={() => void resolveStream()}>
+              <button type="button" className="cinema-accent" onClick={() => void resolveStream()}>
                 Повторить
               </button>
-              <button type="button" className="rounded-lg border border-zinc-600 px-4 py-2 text-sm" onClick={onExit}>
-                К тайтлу
-              </button>
+              {stream?.ok && stream.kind === 'hls' && dubs.length > 1 ? <button type="button"
+                aria-expanded={changingDub} onClick={() => setChangingDub(!changingDub)}>Другая озвучка</button> : null}
+              {local ? <button type="button" onClick={() => onPlayDownload(local.id)}>Смотреть без сети</button> : null}
+              {changingDub ? <select autoFocus aria-label="Другая озвучка" defaultValue={stream?.ok ? stream.dub : dub}
+                onChange={(event) => switchDub(event.currentTarget.value)}>
+                {dubs.map((entry) => <option key={entry.name}>{entry.name}</option>)}
+              </select> : null}
             </>
           }
         />
       ) : null}
 
-      {!resolving && stream?.ok ? (
-        <>
-          <TopBar
-            title={title}
-            subtitle={
-              currentEpisode
-                ? `Эпизод ${currentEpisode.number}${stream.dub ? ` · ${stream.dub}` : ''} · ${stream.player}`
-                : `Эпизод ${episodeNumber}`
-            }
-            visible={controlsVisible}
-            onBack={() => {
-              saveProgress()
-              onExit()
-            }}
-          />
+      <TopBar title={title} subtitle={episodeSubtitle}
+        visible={controlsShown || resolving || Boolean(playbackError) || !stream?.ok}
+        onBack={() => { saveProgress(); onExit() }} />
 
+      {!resolving && !playbackError && stream?.ok ? (
+        <>
           {showResume ? (
-            <div className="absolute right-6 top-20 z-20 flex items-center gap-3 rounded-lg bg-black/70 px-3 py-2 text-xs backdrop-blur">
-              <span>Возобновлено с {formatDuration(resumeFrom)}</span>
+            <div className="absolute right-6 top-20 z-20 flex items-center gap-3 rounded-lg bg-black/80 px-3 py-2 text-xs">
+              <span role="status">Возобновлено с {formatDuration(resumeFrom)}</span>
               <button
                 type="button"
                 className="text-red-400 hover:text-red-300"
@@ -694,7 +721,7 @@ export function PlayerPage({
             </div>
           ) : null}
 
-          {!playing && !ended ? (
+          {!playing && !ended && !buffering ? (
             <button
               type="button"
               aria-label="Воспроизвести"
@@ -761,8 +788,10 @@ export function PlayerPage({
 
           <div
             className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-6 pb-4 pt-16 transition-opacity ${
-              controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+              controlsShown ? 'opacity-100' : 'pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100'
             }`}
+            onFocus={showControls}
+            onClick={(event) => event.stopPropagation()}
           >
             <Timeline
               currentTime={currentTime}
@@ -781,141 +810,58 @@ export function PlayerPage({
               <IconButton label={playing ? 'Пауза' : 'Воспроизвести'} onClick={togglePlay}>
                 {playing ? '❚❚' : '▶'}
               </IconButton>
-              <IconButton label="Назад на 5 секунд" onClick={() => seekBy(-5)}>
-                ⏪
-              </IconButton>
-              <IconButton label="Вперёд на 5 секунд" onClick={() => seekBy(5)}>
-                ⏩
-              </IconButton>
               <VolumeControl volume={volume} muted={muted} onChange={setVolume} onToggleMute={() => setMuted((value) => !value)} />
               <span className="ml-1 text-xs text-zinc-300">
                 {formatDuration(currentTime)} / {formatDuration(duration)}
               </span>
 
-              <div className="ml-auto flex items-center gap-2" onClick={(event) => event.stopPropagation()}>
-                {levels.length > 1 ? (
-                  <MenuButton
-                    label={currentLevel >= 0 ? levels.find((level) => level.index === currentLevel)?.label ?? 'Авто' : 'Авто'}
-                    open={qualityMenuOpen}
-                    onClick={() => setMenu(qualityMenuOpen ? null : 'quality')}
-                  >
-                    <MenuPanel open={qualityMenuOpen}>
-                      <MenuOption
-                        active={currentLevel === -1}
-                        onClick={() => {
-                          if (hlsRef.current) {
-                            hlsRef.current.currentLevel = -1
-                          }
-                          setMenu(null)
-                        }}
-                      >
-                        Авто
-                      </MenuOption>
-                      {levels.map((level) => (
-                        <MenuOption
-                          key={level.index}
-                          active={currentLevel === level.index}
-                          onClick={() => {
-                            if (hlsRef.current) {
-                              hlsRef.current.currentLevel = level.index
-                            }
-                            setMenu(null)
-                          }}
-                        >
-                          {level.label}
-                        </MenuOption>
-                      ))}
-                    </MenuPanel>
-                  </MenuButton>
-                ) : null}
-
-                <MenuButton
-                  label={`${rate}×`}
-                  open={menu === 'speed'}
-                  onClick={() => setMenu(menu === 'speed' ? null : 'speed')}
-                >
-                  <MenuPanel open={menu === 'speed'}>
-                    {SPEEDS.map((speed) => (
-                      <MenuOption
-                        key={speed}
-                        active={speed === rate}
-                        onClick={() => {
-                          setRate(speed)
-                          setMenu(null)
-                        }}
-                      >
-                        {speed}×
-                      </MenuOption>
-                    ))}
-                  </MenuPanel>
-                </MenuButton>
-
-                {subtitleTracks.length > 0 ? (
-                  <MenuButton
-                    label={subtitle === 'off' ? 'Субтитры' : subtitleTracks.find((track) => track.id === subtitle)?.label ?? 'Субтитры'}
-                    open={menu === 'subtitle'}
-                    onClick={() => setMenu(menu === 'subtitle' ? null : 'subtitle')}
-                  >
-                    <MenuPanel open={menu === 'subtitle'}>
-                      <MenuOption
-                        active={subtitle === 'off'}
-                        onClick={() => {
-                          setSubtitle('off')
-                          setMenu(null)
-                        }}
-                      >
-                        Выкл
-                      </MenuOption>
-                      {subtitleTracks.map((track) => (
-                        <MenuOption
-                          key={track.id}
-                          active={subtitle === track.id}
-                          onClick={() => {
-                            setSubtitle(track.id)
-                            setMenu(null)
-                          }}
-                        >
-                          {track.label}
-                        </MenuOption>
-                      ))}
-                    </MenuPanel>
-                  </MenuButton>
-                ) : null}
-
-                {stream.kind === 'hls' ? <DownloadButton target={{ titleId, episodeNumber, dub: stream.dub, playerId: stream.playerId }}
-                  settings={settings} onSettings={onSettings} /> : null}
-
-                {stream.kind === 'hls' && dubs.length > 1 ? (
-                  <MenuButton
-                    label={stream.dub}
-                    open={menu === 'dub'}
-                    onClick={() => setMenu(menu === 'dub' ? null : 'dub')}
-                  >
-                    <MenuPanel open={menu === 'dub'}>
-                      {dubs.map((entry) => (
-                        <MenuOption
-                          key={entry.name}
-                          active={entry.name === stream.dub}
-                          onClick={() => {
-                            saveProgress()
-                            onPlay(episodeNumber, entry.name, undefined)
-                          }}
-                        >
-                          {entry.name} · {entry.name === stream.dub
-                            ? highestQualityLabel(stream.qualities)
-                            : dubQualityLabel(dubQualities.get(entry.name))}
-                        </MenuOption>
-                      ))}
-                    </MenuPanel>
-                  </MenuButton>
-                ) : null}
-
-                {document.pictureInPictureEnabled ? (
-                  <IconButton label="Картинка в картинке" onClick={() => {
-                    setPipError(false)
-                    void togglePiP(videoRef.current).catch(() => setPipError(true))
-                  }}>⧉</IconButton>
-                ) : null}
+              <div className="ml-auto flex items-center gap-2">
+                <div className="relative">
+                  <button ref={settingsButton} type="button" aria-expanded={menuOpen}
+                    className="rounded-full border border-zinc-700 px-3 py-1.5 text-xs hover:bg-white/10"
+                    onClick={() => setMenuOpen(!menuOpen)}>Настройки воспроизведения</button>
+                  {menuOpen ? <div role="group" aria-label="Параметры воспроизведения" className="cinema-watch-menu cinema-watch-card">
+                    {levels.length > 1 ? <label>Качество
+                      <select aria-label="Качество" value={currentLevel} onChange={(event) => {
+                        const level = Number(event.currentTarget.value)
+                        if (hlsRef.current) {
+                          hlsRef.current.currentLevel = level
+                          setCurrentLevel(level)
+                        }
+                      }}>
+                        <option value={-1}>Авто</option>
+                        {levels.map((level) => <option key={level.index} value={level.index}>{level.label}</option>)}
+                      </select>
+                    </label> : null}
+                    {stream.kind === 'hls' && dubs.length > 1 ? <label>Озвучка
+                      <select aria-label="Озвучка" value={stream.dub} onChange={(event) => switchDub(event.currentTarget.value)}>
+                        {!dubs.some((entry) => entry.name === stream.dub) ? <option>{stream.dub}</option> : null}
+                        {dubs.map((entry) => <option key={entry.name} value={entry.name}>
+                          {entry.name} · {entry.name === stream.dub ? highestQualityLabel(stream.qualities) : dubQualityLabel(dubQualities.get(entry.name))}
+                        </option>)}
+                      </select>
+                    </label> : null}
+                    <label>Скорость
+                      <select aria-label="Скорость" value={rate} onChange={(event) => setRate(Number(event.currentTarget.value))}>
+                        {SPEEDS.map((speed) => <option key={speed} value={speed}>{speed}×</option>)}
+                      </select>
+                    </label>
+                    {subtitleTracks.length > 0 ? <label>Субтитры
+                      <select aria-label="Субтитры" value={subtitle} onChange={(event) => setSubtitle(event.currentTarget.value)}>
+                        <option value="off">Выкл</option>
+                        {subtitleTracks.map((track) => <option key={track.id} value={track.id}>{track.label}</option>)}
+                      </select>
+                    </label> : null}
+                    {document.pictureInPictureEnabled ? <button type="button" onClick={() => {
+                      setPipError(false)
+                      void togglePiP(videoRef.current).catch(() => setPipError(true))
+                      setMenuOpen(false)
+                      settingsButton.current?.focus()
+                    }}>Картинка в картинке</button> : null}
+                    {stream.kind === 'hls' ? <DownloadButton target={{ titleId, episodeNumber, dub: stream.dub, playerId: stream.playerId }}
+                      settings={settings} onSettings={onSettings} /> : null}
+                  </div> : null}
+                </div>
                 <IconButton label="Полный экран" onClick={toggleFullscreen}>
                   ⛶
                 </IconButton>
@@ -1006,11 +952,6 @@ function Timeline({
         setHover({ x: ratio * 100, time: ratio * duration })
       }}
       onMouseLeave={() => setHover(null)}
-      onClick={(event) => {
-        const rect = event.currentTarget.getBoundingClientRect()
-        const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
-        onSeek(ratio * duration)
-      }}
     >
       <div className="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-zinc-700">
         <div className="h-full rounded-full bg-zinc-500" style={{ width: `${bufferedPercent}%` }} />
@@ -1023,7 +964,7 @@ function Timeline({
             />
           ) : null
         )}
-        <div className="absolute top-0 h-full rounded-full bg-red-600" style={{ width: `${progressPercent}%` }} />
+        <div className="cinema-accent absolute top-0 h-full rounded-full" style={{ width: `${progressPercent}%` }} />
       </div>
       <div
         className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white opacity-0 transition-opacity group-hover:opacity-100"
@@ -1048,7 +989,7 @@ function Timeline({
         value={Math.min(currentTime, duration || 1)}
         disabled={!duration}
         onChange={(event) => onSeek(event.currentTarget.valueAsNumber)}
-        className="pointer-events-none absolute inset-0 w-full opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100"
+        className="absolute inset-0 w-full cursor-pointer opacity-0 focus-visible:opacity-100"
       />
     </div>
   )
@@ -1067,13 +1008,13 @@ function TopBar({
 }): React.JSX.Element {
   return (
     <div
-      className={`absolute inset-x-0 top-0 z-20 flex items-start gap-3 bg-gradient-to-b from-black/85 to-transparent px-6 pb-10 pt-5 transition-opacity ${
-        visible ? 'opacity-100' : 'pointer-events-none opacity-0'
+      className={`absolute inset-x-0 top-0 z-30 flex items-start gap-3 bg-gradient-to-b from-black/85 to-transparent px-6 pb-6 pt-5 transition-opacity ${
+        visible ? 'opacity-100' : 'pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100'
       }`}
     >
       <button
         type="button"
-        aria-label="Назад к тайтлу"
+        aria-label="Назад"
         onClick={onBack}
         className="mt-0.5 flex size-9 items-center justify-center rounded-full bg-black/50 text-lg hover:bg-black/70"
       >
@@ -1090,20 +1031,24 @@ function TopBar({
 function StatusScreen({
   title,
   subtitle,
-  spinner = false,
+  loading = false,
   actions
 }: {
   title: string
   subtitle: string
-  spinner?: boolean
+  loading?: boolean
   actions?: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-black/80 px-6 text-center">
-      {spinner ? <div className="size-8 animate-spin rounded-full border-2 border-zinc-700 border-t-red-500" /> : null}
-      <span className="text-base font-medium text-zinc-100">{title}</span>
-      <span className="max-w-md text-sm text-zinc-400">{subtitle}</span>
-      {actions ? <div className="mt-2 flex gap-2">{actions}</div> : null}
+    <div className="cinema-watch-status">
+      <div className="cinema-watch-card cinema-watch-message">
+        <div role="status" className="flex flex-col items-center gap-2">
+          {loading ? <span className="cinema-watch-spinner" aria-hidden="true" /> : null}
+          <span className="text-lg font-semibold text-zinc-100">{title}</span>
+          <span className="text-sm text-zinc-400">{subtitle}</span>
+        </div>
+        {actions ? <div className="flex flex-wrap justify-center gap-2">{actions}</div> : null}
+      </div>
     </div>
   )
 }
@@ -1114,21 +1059,19 @@ function NoStreamScreen({
   tried,
   onRetry,
   onPick,
-  onBack
+  onOffline
 }: {
   dubs: string[]
   dubQualities: ReadonlyMap<string, DubQuality>
   tried: { player: string; reason: string }[]
   onRetry: () => void
   onPick: (dub: string) => void
-  onBack: () => void
+  onOffline?: () => void
 }): React.JSX.Element {
   return (
-    <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-black px-6 text-center">
-      <span className="text-lg font-medium">Нет доступного потока</span>
-      <span className="max-w-lg text-sm text-zinc-400">
-        Источник не отдал воспроизводимый поток. Попробуйте выбрать другую озвучку или повторить попытку.
-      </span>
+    <StatusScreen title="Нет доступного потока"
+      subtitle="Выберите другую озвучку или повторите попытку." actions={
+      <div className="flex flex-col gap-3">
       {tried.length > 0 ? (
         <div className="flex flex-col gap-1 text-xs text-zinc-500">
           {tried.map((entry, index) => (
@@ -1150,15 +1093,14 @@ function NoStreamScreen({
           ))}
         </div>
       ) : null}
-      <div className="flex gap-2">
-        <button type="button" className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium" onClick={onRetry}>
+      <div className="flex flex-wrap justify-center gap-2">
+        <button type="button" className="cinema-accent" onClick={onRetry}>
           Попробовать снова
         </button>
-        <button type="button" className="rounded-lg border border-zinc-700 px-4 py-2 text-sm" onClick={onBack}>
-          К тайтлу
-        </button>
+        {onOffline ? <button type="button" onClick={onOffline}>Смотреть без сети</button> : null}
       </div>
-    </div>
+      </div>
+    } />
   )
 }
 
@@ -1208,75 +1150,8 @@ function VolumeControl({
         step={0.01}
         value={muted ? 0 : volume}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-1 w-20 accent-red-600"
+        className="h-1 w-20 accent-(--accent)"
       />
     </div>
-  )
-}
-
-function MenuButton({
-  label,
-  open,
-  onClick,
-  children
-}: {
-  label: string
-  open: boolean
-  onClick: () => void
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={onClick}
-        className={`rounded-full px-3 py-1 text-xs transition-colors ${
-          open ? 'bg-white/15 text-white' : 'text-zinc-300 hover:bg-white/10'
-        }`}
-      >
-        {label}
-      </button>
-      {children}
-    </div>
-  )
-}
-
-function MenuPanel({ open, children }: { open: boolean; children: React.ReactNode }): React.JSX.Element | null {
-  if (!open) {
-    return null
-  }
-  return (
-    <div
-      role="menu"
-      className="absolute bottom-9 right-0 flex max-h-72 min-w-[160px] flex-col gap-0.5 overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-950/95 p-1 shadow-xl backdrop-blur"
-    >
-      {children}
-    </div>
-  )
-}
-
-function MenuOption({
-  active,
-  onClick,
-  children
-}: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <button
-      type="button"
-      role="menuitemradio"
-      aria-checked={active}
-      onClick={onClick}
-      className={`rounded px-2.5 py-1.5 text-left text-xs ${
-        active ? 'bg-red-600/20 text-red-200' : 'text-zinc-300 hover:bg-white/10'
-      }`}
-    >
-      {children}
-    </button>
   )
 }

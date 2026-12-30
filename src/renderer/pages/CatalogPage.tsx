@@ -26,12 +26,13 @@ const YEARS = Array.from({ length: 37 }, (_, index) => new Date().getFullYear() 
 
 interface CatalogPageProps {
   initialGenreId?: number
+  initialQuery?: string
   onOpenTitle: (id: number) => void
 }
 
-export function CatalogPage({ initialGenreId, onOpenTitle }: CatalogPageProps): React.JSX.Element {
-  const [query, setQuery] = useState('')
-  const [debouncedQuery, setDebouncedQuery] = useState('')
+export function CatalogPage({ initialGenreId, initialQuery = '', onOpenTitle }: CatalogPageProps): React.JSX.Element {
+  const [query, setQuery] = useState(initialQuery)
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery)
   const [genreIds, setGenreIds] = useState<number[]>(initialGenreId ? [initialGenreId] : [])
   const [type, setType] = useState<string | null>(null)
   const [status, setStatus] = useState<CatalogStatus | null>(null)
@@ -45,6 +46,7 @@ export function CatalogPage({ initialGenreId, onOpenTitle }: CatalogPageProps): 
 
   const genres = useQuery({
     queryKey: ['genres'],
+    networkMode: 'always',
     queryFn: () => apiCall(window.yumiko.catalog.genres()),
     staleTime: 24 * 60 * 60 * 1000
   })
@@ -53,6 +55,7 @@ export function CatalogPage({ initialGenreId, onOpenTitle }: CatalogPageProps): 
   const catalog = useInfiniteQuery({
     queryKey: ['catalog', { query: debouncedQuery, genreIds, type, status, year, sort }],
     enabled: !tooShort,
+    networkMode: 'always',
     queryFn: ({ pageParam }) =>
       apiCall(
         window.yumiko.catalog.search({
@@ -103,18 +106,20 @@ export function CatalogPage({ initialGenreId, onOpenTitle }: CatalogPageProps): 
     setSort('top')
   }
 
-  const hasFilters = genreIds.length > 0 || type !== null || status !== null || year !== null || query.length > 0
+  const hasFilters = genreIds.length > 0 || type !== null || status !== null || year !== null || query.length > 0 || sort !== 'top'
 
   return (
-    <div className="flex flex-col gap-5 overflow-y-auto px-8 py-7">
+    <div className="cinema-page flex flex-col gap-5 overflow-y-auto">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">Каталог</h1>
+        <h1 className="cinema-heading">Каталог</h1>
         <p className="text-sm text-zinc-400">Поиск по названию и фильтры источника</p>
       </header>
 
       <div className="flex gap-2">
         <div className="relative flex-1">
           <input
+            aria-label="Поиск в каталоге"
+            maxLength={100}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Поиск по названию — минимум 2 символа"
@@ -132,6 +137,7 @@ export function CatalogPage({ initialGenreId, onOpenTitle }: CatalogPageProps): 
           ) : null}
         </div>
         <select
+          aria-label="Сортировка"
           value={sort}
           onChange={(event) => setSort(event.target.value as CatalogSort)}
           className="rounded-lg border border-zinc-800 bg-zinc-900/70 px-3 text-sm text-zinc-300 outline-none focus:border-zinc-600"
@@ -144,9 +150,14 @@ export function CatalogPage({ initialGenreId, onOpenTitle }: CatalogPageProps): 
         </select>
       </div>
 
-      <div className="flex gap-5">
-        <aside className="flex w-[240px] shrink-0 flex-col gap-4">
+      <div className="cinema-catalog-layout">
+        <aside aria-label="Фильтры каталога" className="cinema-panel flex flex-col gap-3 p-3">
+          <h2 className="text-sm font-semibold">Фильтры</h2>
+          {genres.isError && !genres.data ? <div className="text-xs text-zinc-400">
+            Не удалось получить жанры и типы. <button type="button" className="underline" onClick={() => void genres.refetch()}>Повторить</button>
+          </div> : null}
           <FilterSection title="Жанры">
+            {genres.isPending ? <Skeleton className="h-16" /> : null}
             <div className="max-h-[320px] overflow-y-auto pr-1">
               <div className="flex flex-wrap gap-1.5">
                 {genres.data?.genres.map((genre) => (
@@ -192,6 +203,7 @@ export function CatalogPage({ initialGenreId, onOpenTitle }: CatalogPageProps): 
 
           <FilterSection title="Год">
             <select
+              aria-label="Год"
               value={year ?? ''}
               onChange={(event) => setYear(event.target.value ? Number(event.target.value) : null)}
               className="w-full rounded-lg border border-zinc-800 bg-zinc-900/70 px-3 py-2 text-sm text-zinc-300 outline-none focus:border-zinc-600"
@@ -220,9 +232,9 @@ export function CatalogPage({ initialGenreId, onOpenTitle }: CatalogPageProps): 
           {tooShort ? (
             <p className="text-sm text-zinc-500">Введите хотя бы два символа.</p>
           ) : catalog.isPending ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-4">
+            <div className="cinema-card-grid">
               {Array.from({ length: 12 }).map((_, index) => (
-                <Skeleton key={index} className="h-[265px]" />
+                  <Skeleton key={index} className="aspect-[2/3]" />
               ))}
             </div>
           ) : catalog.isError && items.length === 0 ? (
@@ -242,15 +254,15 @@ export function CatalogPage({ initialGenreId, onOpenTitle }: CatalogPageProps): 
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-4">
+              <div className="cinema-card-grid">
                 {items.map((title) => (
                   <TitleCard key={title.id} title={title} onOpen={onOpenTitle} wide />
                 ))}
               </div>
               {catalog.isFetchingNextPage ? (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-4">
+                <div className="cinema-card-grid">
                   {Array.from({ length: 6 }).map((_, index) => (
-                    <Skeleton key={index} className="h-[265px]" />
+                    <Skeleton key={index} className="aspect-[2/3]" />
                   ))}
                 </div>
               ) : null}
@@ -268,7 +280,7 @@ export function CatalogPage({ initialGenreId, onOpenTitle }: CatalogPageProps): 
 
 function FilterSection({ title, children }: { title: string; children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-3">
+    <div className="border-t border-zinc-800 pt-3">
       <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">{title}</h3>
       {children}
     </div>
@@ -288,9 +300,10 @@ function FilterChip({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
         active
-          ? 'border-red-600 bg-red-600/15 text-red-200'
+          ? 'cinema-accent border-transparent'
           : 'border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
       }`}
     >

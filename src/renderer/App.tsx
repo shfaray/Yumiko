@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { Settings, SettingsPatch } from '../shared/settings'
-import { Sidebar, type PageId } from './components/Sidebar'
+import { DEFAULT_APPEARANCE } from '../shared/settings'
+import { Sidebar, pageLabel, type PageId } from './components/Sidebar'
+import { QuickSearch } from './components/QuickSearch'
+import { accentForeground } from './lib/appearance'
 import { CatalogPage } from './pages/CatalogPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { HomePage } from './pages/HomePage'
@@ -12,16 +15,22 @@ import { SettingsPage } from './pages/SettingsPage'
 import { PlayerPage } from './pages/PlayerPage'
 import { TitlePage } from './pages/TitlePage'
 
-type Route =
-  | { name: 'home' | 'library' | 'history' | 'downloads' | 'settings' }
-  | { name: 'catalog'; genreId?: number }
-  | { name: 'title'; id: number; from: 'home' | 'catalog'; genreId?: number }
-  | { name: 'player'; titleId: number; episodeNumber: number; dub?: string; playerId?: number; downloadId?: string }
+type Section = { name: PageId; genreId?: number; query?: string }
+type TitleRoute = { name: 'title'; id: number; from: Section }
+type Route = Section | TitleRoute | {
+  name: 'player'; titleId: number; episodeNumber: number; dub?: string; playerId?: number; downloadId?: string
+  exit: TitleRoute | Section
+}
 
 export function App(): React.JSX.Element {
   const [route, setRoute] = useState<Route>({ name: 'home' })
   const [settings, setSettings] = useState<Settings | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [sectionKey, setSectionKey] = useState(0)
+  const searchTrigger = useRef<HTMLElement | null>(null)
+  const quickSearchButton = useRef<HTMLButtonElement>(null)
+  const appearance = settings ?? DEFAULT_APPEARANCE
   const queryClient = useQueryClient()
   const downloads = useDownloads()
   const downloadCount = downloads.data?.entries.filter(({ state }) => state === 'running' || state === 'queued').length ?? 0
@@ -72,6 +81,19 @@ export function App(): React.JSX.Element {
     return () => media.removeEventListener('change', apply)
   }, [settings?.theme])
 
+  useEffect(() => {
+    if (route.name === 'player') return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (!event.ctrlKey || event.altKey || event.shiftKey || event.metaKey || event.key.toLowerCase() !== 'k') return
+      event.preventDefault()
+      if (searchOpen) return
+      searchTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      setSearchOpen(true)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [route.name, searchOpen])
+
   const patchSettings = async (patch: SettingsPatch): Promise<void> => {
     const result = await window.yumiko.settings.set(patch)
     if (result.ok) {
@@ -82,58 +104,85 @@ export function App(): React.JSX.Element {
     }
   }
 
-  const openTitle = (id: number): void => {
-    const from = route.name === 'catalog' ? 'catalog' : 'home'
-    setRoute({
-      name: 'title',
-      id,
-      from,
-      genreId: route.name === 'catalog' ? route.genreId : undefined
-    })
-  }
+  const section = route.name === 'title' ? route.from
+    : route.name === 'player' ? (route.exit.name === 'title' ? route.exit.from : route.exit) : route
+  const openTitle = (id: number): void => setRoute({ name: 'title', id, from: section })
 
   const openPlayer = (titleId: number, episodeNumber: number, dub?: string, playerId?: number): void => {
-    setRoute({ name: 'player', titleId, episodeNumber, dub, playerId })
+    const exit = route.name === 'player' ? route.exit : { name: 'title' as const, id: titleId, from: section }
+    setRoute({ name: 'player', titleId, episodeNumber, dub, playerId, exit })
   }
 
-  const activePage: PageId = route.name === 'title' || route.name === 'player' ? 'catalog' : route.name
+  const navigate = (page: PageId, options?: Pick<Section, 'genreId' | 'query'>): void => {
+    setSectionKey((key) => key + 1)
+    setRoute({ name: page, ...options })
+  }
 
-  const navigate = (page: PageId): void => {
-    if (page === 'catalog') {
-      setRoute({ name: 'catalog' })
-      return
+  const closeSearch = (restoreFocus = true): void => {
+    setSearchOpen(false)
+    if (restoreFocus) {
+      const target = searchTrigger.current
+      requestAnimationFrame(() => (target?.isConnected && target !== document.body ? target : quickSearchButton.current)?.focus())
     }
-    setRoute({ name: page })
   }
 
   return (
-    <div className="flex h-full bg-zinc-950 text-zinc-100">
-      <Sidebar active={activePage} onNavigate={navigate} downloadCount={downloadCount} />
-      <main className="relative flex min-w-0 flex-1 flex-col">
-        {error ? (
-          <div className="border-b border-red-900/60 bg-red-950/40 px-8 py-2 text-xs text-red-300">{error}</div>
-        ) : null}
+    <div className="cinema-shell" data-gradients={appearance.gradients} data-animations={appearance.animations}
+      data-density={appearance.cardDensity} style={{ '--accent': appearance.accent,
+        '--accent-foreground': accentForeground(appearance.accent) } as React.CSSProperties}>
+      <div className="contents" inert={route.name === 'player'}>
+        <Sidebar active={section.name} onNavigate={navigate} downloadCount={downloadCount} />
+        <main className="cinema-desk">
+          <header className="cinema-topbar">
+            <span>{route.name === 'title' ? `${pageLabel(section.name)} / Тайтл` : pageLabel(section.name)}</span>
+            <button ref={quickSearchButton} type="button" aria-keyshortcuts="Control+K" onClick={(event) => {
+              searchTrigger.current = event.currentTarget
+              setSearchOpen(true)
+            }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg>
+              Поиск <kbd>Ctrl+K</kbd>
+            </button>
+          </header>
+          {error ? (
+            <div role="alert" className="border-b border-red-900/60 bg-red-950 px-8 py-2 text-xs text-red-300">{error}</div>
+          ) : null}
 
-        {route.name === 'home' ? <HomePage onOpenTitle={openTitle} /> : null}
-        {route.name === 'catalog' ? (
-          <CatalogPage key={route.genreId ?? 'all'} initialGenreId={route.genreId} onOpenTitle={openTitle} />
-        ) : null}
-        {route.name === 'title' ? (
-          <TitlePage
-            key={route.id}
-            id={route.id}
-            settings={settings}
-            onSettings={setSettings}
-            onDownloads={() => navigate('downloads')}
-            onBack={() =>
-              setRoute(route.from === 'catalog' ? { name: 'catalog', genreId: route.genreId } : { name: 'home' })
-            }
-            onOpenTitle={openTitle}
-            onGenre={(genreId) => setRoute({ name: 'catalog', genreId })}
-            onPlay={(episodeNumber, dub, playerId) => openPlayer(route.id, episodeNumber, dub, playerId)}
-          />
-        ) : null}
-        {route.name === 'player' ? (
+          {/* Keep the originating list mounted so its filters, loaded pages and scroll position survive. */}
+          <div key={sectionKey} className="cinema-screen" hidden={route.name === 'title' || route.name === 'player'}>
+            {section.name === 'home' ? <HomePage onOpenTitle={openTitle} /> : null}
+            {section.name === 'catalog' ? (
+              <CatalogPage initialGenreId={section.genreId} initialQuery={section.query} onOpenTitle={openTitle} />
+            ) : null}
+            {section.name === 'library' ? <LibraryPage onOpenTitle={openTitle} /> : null}
+            {section.name === 'history' ? <HistoryPage onOpenTitle={openTitle} /> : null}
+            {section.name === 'downloads' ? (
+              <DownloadsPage onPlay={(entry) => setRoute({
+                name: 'player', titleId: entry.titleId, episodeNumber: entry.episodeNumber,
+                dub: entry.dub, playerId: entry.playerId, downloadId: entry.id, exit: section
+              })} />
+            ) : null}
+            {section.name === 'settings' ? <SettingsPage settings={settings} onPatch={patchSettings} /> : null}
+          </div>
+          {route.name === 'title' ? (
+            <div className="cinema-screen">
+              <TitlePage
+                key={route.id}
+                id={route.id}
+                settings={settings}
+                onSettings={setSettings}
+                onDownloads={() => navigate('downloads')}
+                onBack={() => setRoute(route.from)}
+                onOpenTitle={openTitle}
+                onGenre={(genreId) => navigate('catalog', { genreId })}
+                onPlay={(episodeNumber, dub, playerId) => openPlayer(route.id, episodeNumber, dub, playerId)}
+              />
+            </div>
+          ) : null}
+        </main>
+      </div>
+      {route.name === 'player' ? (
+        <div className="cinema-player cinema-hero">
           <PlayerPage
             key={`${route.titleId}-${route.episodeNumber}-${route.dub ?? ''}-${route.playerId ?? ''}-${route.downloadId ?? ''}`}
             titleId={route.titleId}
@@ -142,18 +191,21 @@ export function App(): React.JSX.Element {
             playerId={route.playerId}
             downloadId={route.downloadId}
             onDownloads={() => navigate('downloads')}
+            onPlayDownload={(downloadId) => setRoute({ ...route, downloadId })}
             settings={settings}
             onSettings={setSettings}
-            onExit={() => setRoute(route.downloadId ? { name: 'downloads' } : { name: 'title', id: route.titleId, from: 'home' })}
+            onExit={() => setRoute(route.exit)}
             onPlay={(episodeNumber, dub, playerId) => openPlayer(route.titleId, episodeNumber, dub, playerId)}
           />
-        ) : null}
-        {route.name === 'library' ? <LibraryPage onOpenTitle={openTitle} /> : null}
-        {route.name === 'history' ? <HistoryPage onOpenTitle={openTitle} /> : null}
-        {route.name === 'downloads' ? <DownloadsPage onPlay={(entry) => setRoute({ name: 'player', titleId: entry.titleId,
-          episodeNumber: entry.episodeNumber, dub: entry.dub, playerId: entry.playerId, downloadId: entry.id })} /> : null}
-        {route.name === 'settings' ? <SettingsPage settings={settings} onPatch={patchSettings} /> : null}
-      </main>
+        </div>
+      ) : null}
+      {searchOpen && route.name !== 'player' ? <QuickSearch onClose={closeSearch} onTitle={(id) => {
+        closeSearch(false)
+        openTitle(id)
+      }} onCatalog={(query) => {
+        closeSearch(false)
+        navigate('catalog', { query })
+      }} /> : null}
     </div>
   )
 }

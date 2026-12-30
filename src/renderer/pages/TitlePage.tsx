@@ -81,7 +81,7 @@ export function TitlePage({ id, settings, onSettings, onDownloads, onBack, onOpe
       : null
 
   return (
-    <div className="flex flex-col gap-6 overflow-y-auto px-8 py-7">
+    <div className="cinema-page flex flex-col gap-5 overflow-y-auto">
       <BackButton onBack={onBack} />
 
       {title.data.stale || title.data.offline || offline ? <StaleBanner offline={title.data.offline || offline} /> : null}
@@ -100,6 +100,7 @@ export function TitlePage({ id, settings, onSettings, onDownloads, onBack, onOpe
           }
         }}
       />
+      {libraryMutation.isError ? <p role="status" className="text-sm text-zinc-400">Не удалось изменить библиотечный статус. Попробуйте ещё раз.</p> : null}
 
       <EpisodeSection
         titleId={id}
@@ -181,17 +182,18 @@ function TitleHead({
     details.durationSeconds > 0 ? (hours > 0 ? `${hours} ч ${minutes} мин` : `${minutes} мин`) : '—'
 
   return (
-    <div className="grid grid-cols-[220px_1fr] gap-6">
+    <div className="cinema-panel cinema-title-head">
       <PosterImage
         poster={details.poster}
         size="big"
+        eager
         alt={details.title}
         className="aspect-[2/3] w-full rounded-xl border border-zinc-800"
       />
 
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold leading-tight text-zinc-50">{details.title}</h1>
+          <h1 className="cinema-heading wrap-anywhere">{details.title}</h1>
           {englishTitle ? <p className="text-sm text-zinc-500">{englishTitle}</p> : null}
         </div>
 
@@ -218,7 +220,7 @@ function TitleHead({
           ))}
         </div>
 
-        <div className="flex gap-8 rounded-xl border border-zinc-800 bg-zinc-900/40 px-4 py-3">
+        <div className="flex flex-wrap gap-x-5 gap-y-2 border-y border-zinc-800 py-2">
           <Stat label="Эпизоды" value={details.episodes.count > 0 ? `${details.episodes.aired} из ${details.episodes.count}` : '—'} />
           <Stat label="Длительность" value={durationLabel} />
           <Stat label="Просмотры" value={details.views > 0 ? formatViews(details.views) : '—'} />
@@ -229,12 +231,12 @@ function TitleHead({
           <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-300">{details.description}</p>
         ) : null}
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             disabled={!canStart}
             onClick={onStart}
-            className="rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:bg-red-600/50 disabled:text-white/70"
+            className="cinema-accent rounded-lg px-5 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
           >
             {startLabel}
           </button>
@@ -310,7 +312,7 @@ function LibraryControl({
             setOpen(false)
           }}
           className={`rounded-md px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${
-            option === status ? 'bg-red-600 text-white' : 'text-zinc-300 hover:bg-zinc-800'
+            option === status ? 'cinema-accent' : 'text-zinc-300 hover:bg-zinc-800'
           }`}
         >
           {LIBRARY_STATUS_LABELS[option]}
@@ -332,7 +334,7 @@ function Chip({ children, accent = false }: { children: React.ReactNode; accent?
   return (
     <span
       className={`rounded-full border px-2.5 py-0.5 text-[11px] ${
-        accent ? 'border-amber-700/60 text-amber-300' : 'border-zinc-700 text-zinc-300'
+        accent ? 'cinema-accent border-transparent' : 'border-zinc-700 text-zinc-300'
       }`}
     >
       {children}
@@ -395,12 +397,12 @@ function EpisodeSection({
   if (offline) visibleEpisodes.sort((a, b) => Number(Boolean(ready(b.number))) - Number(Boolean(ready(a.number))))
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="cinema-panel flex flex-col gap-3 p-4">
       <div className="flex items-baseline justify-between">
         <h2 className="text-base font-semibold text-zinc-100">Эпизоды</h2>
         {episodeCount > 0 ? (
           <span className="text-xs text-zinc-500">
-            {episodeCount} {plural(episodeCount, 'серия', 'серии', 'серий')}
+            {episodeCount} {plural(episodeCount, 'эпизод', 'эпизода', 'эпизодов')}
           </span>
         ) : null}
       </div>
@@ -411,7 +413,7 @@ function EpisodeSection({
             <Skeleton key={index} className="h-16" />
           ))}
         </div>
-      ) : error ? (
+      ) : error && !episodes ? (
         <ErrorBanner error={error} onRetry={onRetry} />
       ) : !episodes || episodes.dubs.length === 0 ? (
         <div className="rounded-xl border border-dashed border-zinc-800 px-5 py-10 text-center text-sm text-zinc-500">
@@ -424,10 +426,11 @@ function EpisodeSection({
               <button
                 key={entry.name}
                 type="button"
+                aria-pressed={entry.name === dub?.name}
                 onClick={() => setDubName(entry.name)}
                 className={`rounded-lg border px-3 py-1.5 text-xs transition-colors ${
                   entry.name === dub?.name
-                    ? 'border-red-600 bg-red-600/10 text-red-200'
+                    ? 'cinema-accent border-transparent'
                     : 'border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                 }`}
               >
@@ -442,6 +445,7 @@ function EpisodeSection({
                 <button
                   key={entry.id}
                   type="button"
+                  aria-pressed={entry.id === player?.id}
                   onClick={() => setPlayerId(entry.id)}
                   className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
                     entry.id === player?.id
@@ -462,18 +466,18 @@ function EpisodeSection({
               return (
               <div
                 key={`${episode.videoId}`}
-                className="grid grid-cols-[56px_1fr_auto_auto] items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900/40 px-3 py-2.5"
+                className="grid grid-cols-[40px_minmax(0,1fr)_auto_auto] items-center gap-3 border-t border-zinc-800 py-2.5"
               >
                 <span className="grid size-10 place-items-center rounded-lg bg-zinc-800 text-sm font-semibold text-zinc-200">
                   {episode.number}
                 </span>
                 <div className="flex min-w-0 flex-col">
-                  <span className="text-sm text-zinc-200">Серия {episode.number}</span>
+                  <span className="text-sm text-zinc-200">Эпизод {episode.number}</span>
                   <span className="text-[11px] text-zinc-500">
                     {player?.name}
                     {episode.duration > 0 ? ` · ${formatDuration(episode.duration)}` : ''}
                   </span>
-                  {local ? <span className="text-xs text-emerald-300">Скачано · {downloadSize(local.bytesDone)}</span> : null}
+                  {local ? <span className="text-xs text-zinc-300">Доступен без сети · {downloadSize(local.bytesDone)}</span> : null}
                   {offline && !local ? <span className="text-xs text-zinc-500">Этот эпизод не скачан</span> : null}
                   {current && current.state !== 'done' ? <button type="button" className="w-fit text-xs text-zinc-400" onClick={onDownloads}>
                     {current.state === 'running' && current.segmentsTotal ? `Загрузка: ${Math.floor(100 * current.segmentsDone / current.segmentsTotal)}%` :
@@ -492,7 +496,7 @@ function EpisodeSection({
                 <button
                   type="button"
                   onClick={() => offline && !local ? onDownloads() : onPlay(Number(episode.number), dub?.name, player?.id)}
-                  className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 transition-colors hover:border-red-600 hover:text-white"
+                  className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-800"
                 >
                   {offline && !local ? 'Открыть загрузки' : 'Смотреть'}
                 </button>
@@ -513,10 +517,10 @@ function Mark({ label }: { label: string }): React.JSX.Element {
 
 function TitleSkeleton({ onBack }: { onBack: () => void }): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-6 px-8 py-7">
+    <div className="cinema-page flex flex-col gap-5 overflow-y-auto">
       <BackButton onBack={onBack} />
-      <div className="flex gap-6">
-        <Skeleton className="aspect-[2/3] w-[220px]" />
+      <div className="cinema-panel cinema-title-head">
+        <Skeleton className="aspect-[2/3]" />
         <div className="flex flex-1 flex-col gap-3">
           <Skeleton className="h-8 w-2/3" />
           <Skeleton className="h-5 w-1/3" />

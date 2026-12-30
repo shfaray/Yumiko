@@ -47,7 +47,7 @@ export function LibraryPage({ onOpenTitle }: { onOpenTitle: (id: number) => void
       </div>
 
       {library.isPending ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
+        <div className="cinema-card-grid">
           {Array.from({ length: 8 }).map((_, index) => (
             <Skeleton key={index} className="h-[280px]" />
           ))}
@@ -64,7 +64,7 @@ export function LibraryPage({ onOpenTitle }: { onOpenTitle: (id: number) => void
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
+        <div className="cinema-card-grid">
           {visible.map((entry) => (
             <LibraryCard
               key={entry.titleId}
