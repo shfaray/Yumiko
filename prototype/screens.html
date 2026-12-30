@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Yumiko — прототип экранов</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#2a2f3a;--text:#e8eaf0;--muted:#9aa3b2;--accent:#e0483c;--radius:10px}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  a{color:inherit;text-decoration:none}
+  .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+  .side{background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh}
+  .logo{font-weight:700;font-size:18px;letter-spacing:.02em;padding:0 8px 18px}
+  .logo span{color:var(--accent)}
+  .nav a{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;color:var(--muted)}
+  .nav a.on,.nav a:hover{background:var(--panel2);color:var(--text)}
+  .main{padding:24px 28px 56px;max-width:1280px}
+  h1{font-size:22px;margin:0 0 16px}
+  h2{font-size:16px;margin:28px 0 12px;color:var(--text)}
+  .muted{color:var(--muted)}
+  .hero{height:260px;border-radius:var(--radius);background:linear-gradient(120deg,#2b1d2a,#1a2333 60%,#241a1d);border:1px solid var(--line);position:relative;overflow:hidden;margin-bottom:8px}
+  .hero .in{position:absolute;left:28px;bottom:24px;max-width:520px}
+  .hero h3{font-size:26px;margin:0 0 6px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--muted)}
+  .btn{display:inline-flex;gap:8px;align-items:center;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500}
+  .row{display:grid;grid-auto-flow:column;grid-auto-columns:150px;gap:12px;overflow:auto;padding-bottom:6px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .poster{aspect-ratio:2/3;background:linear-gradient(160deg,#33405a,#1d2534)}
+  .card .t{padding:8px;font-size:12px;color:var(--muted)}
+  .wide{display:grid;grid-auto-flow:column;grid-auto-columns:320px;gap:12px;overflow:auto}
+  .continue{display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px}
+  .continue .poster{width:64px;aspect-ratio:2/3;border-radius:6px;flex:none}
+  .bar{height:4px;background:#2a2f3a;border-radius:2px;margin-top:8px;overflow:hidden}
+  .bar i{display:block;height:100%;width:42%;background:var(--accent)}
+  .layout{display:grid;grid-template-columns:230px 1fr;gap:22px}
+  .filters{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .filters h4{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600}
+  .filters .chip{margin:0 4px 6px 0;cursor:pointer}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}
+  .search{display:flex;gap:10px;margin-bottom:16px}
+  .search input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 14px;font:inherit}
+  .title-head{display:grid;grid-template-columns:220px 1fr;gap:24px}
+  .title-head .poster{border-radius:var(--radius);border:1px solid var(--line)}
+  .stats{display:flex;gap:18px;margin:10px 0}
+  .stats b{display:block;font-size:18px}
+  .stats span{font-size:11px;color:var(--muted)}
+  .dubs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 10px}
+  .dub{border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--muted);cursor:pointer}
+  .dub.on{border-color:var(--accent);color:var(--text)}
+  .ep{display:grid;grid-template-columns:120px 70px 1fr auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
+  .ep .thumb{aspect-ratio:16/9;border-radius:6px;background:linear-gradient(140deg,#2b3346,#1a1f2a)}
+  .ep .num{font-weight:600}
+  .ep .meta{font-size:12px;color:var(--muted)}
+  .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:18px}
+  .tab{padding:9px 14px;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer}
+  .tab.on{color:var(--text);border-color:var(--accent)}
+  .hlist{display:grid;gap:8px}
+  .hrow{display:grid;grid-template-columns:48px 1fr auto auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+  .hrow .poster{width:48px;aspect-ratio:2/3;border-radius:5px}
+  .settings{display:grid;gap:10px;max-width:720px}
+  .set{display:flex;justify-content:space-between;align-items:center;gap:20px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .set small{display:block;color:var(--muted)}
+  select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+  .sw{width:42px;height:24px;border-radius:999px;background:var(--accent);position:relative}
+  .sw::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .screen{border-top:1px dashed var(--line);margin-top:44px;padding-top:24px}
+  .tag{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700}
+  @media(max-width:760px){.app{grid-template-columns:64px 1fr}.side .logo{font-size:0}.nav a span{display:none}.main{padding:16px}.layout{grid-template-columns:1fr}.filters{display:none}.title-head{grid-template-columns:140px 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="logo">Yumi<span>ko</span></div>
+    <nav class="nav">
+      <a class="on" href="#">🏠 <span>Главная</span></a>
+      <a href="#">🔎 <span>Каталог</span></a>
+      <a href="#">📚 <span>Библиотека</span></a>
+      <a href="#">🕘 <span>История</span></a>
+      <a href="#">⬇️ <span>Загрузки</span></a>
+      <a href="#">⚙️ <span>Настройки</span></a>
+    </nav>
+  </aside>
+  <main class="main">
+
+    <!-- ГЛАВНАЯ -->
+    <div class="tag">Экран 1 — Главная</div>
+    <div class="hero"><div class="in">
+      <h3>Семь рыцарей королевства Марронье</h3>
+      <div class="chips"><span class="chip">2026</span><span class="chip">ТВ</span><span class="chip">Онгоинг</span><span class="chip">★ 8.4</span></div>
+      <p class="muted">Описание тайтла из фида, две-три строки, чтобы было понятно, о чём речь.</p>
+      <button class="btn">▶ Смотреть</button> <button class="btn ghost">+ В библиотеку</button>
+    </div></div>
+
+    <h2>Продолжить смотреть</h2>
+    <div class="wide">
+      <div class="continue"><div class="poster"></div><div><b>Семь рыцарей…</b><div class="muted">Эпизод 12 · 12:41 из 24:00</div><div class="bar"><i></i></div></div></div>
+      <div class="continue"><div class="poster"></div><div><b>Другой тайтл</b><div class="muted">Эпизод 3 · 4:10 из 23:40</div><div class="bar"><i style="width:18%"></i></div></div></div>
+    </div>
+
+    <h2>Новинки</h2>
+    <div class="row"><div class="card"><div class="poster"></div><div class="t">Тайтл</div></div><div class="card"><div class="poster"></div><div class="t">Тайтл</div></div><div class="card"><div class="poster"></div><div class="t">Тайтл</div></div><div class="card"><div class="poster"></div><div class="t">Тайтл</div></div><div class="card"><div class="poster"></div><div class="t">Тайтл</div></div></div>
+
+    <h2>Онгоинги</h2>
+    <div class="row"><div class="card"><div class="poster"></div><div class="t">Тайтл</div></div><div class="card"><div class="poster"></div><div class="t">Тайтл</div></div><div class="card"><div class="poster"></div><div class="t">Тайтл</div></div></div>
+
+    <h2>Популярное</h2>
+    <div class="row"><div class="card"><div class="poster"></div><div class="t">Тайтл</div></div><div class="card"><div class="poster"></div><div class="t">Тайтл</div></div><div class="card"><div class="poster"></div><div class="t">Тайтл</div></div></div>
+
+    <!-- КАТАЛОГ -->
+    <div class="screen"><div class="tag">Экран 2 — Каталог и поиск</div>
+      <h1>Каталог</h1>
+      <div class="search"><input placeholder="Поиск по названию — минимум 2 символа"><button class="btn">Найти</button></div>
+      <div class="layout">
+        <div class="filters">
+          <h4>Жанры</h4><div><span class="chip">Экшен</span><span class="chip">Драма</span><span class="chip">Комедия</span><span class="chip">Фэнтези</span><span class="chip">Романтика</span></div>
+          <h4>Год</h4><div><span class="chip">2026</span><span class="chip">2025</span><span class="chip">2024</span></div>
+          <h4>Тип</h4><div><span class="chip">ТВ</span><span class="chip">Фильм</span><span class="chip">OVA</span></div>
+          <h4>Статус</h4><div><span class="chip">Онгоинг</span><span class="chip">Вышел</span></div>
+          <div style="margin-top:12px"><button class="btn ghost" style="width:100%">Сбросить</button></div>
+        </div>
+        <div class="grid">
+          <div class="card"><div class="poster"></div><div class="t">Тайтл</div></div>
+          <div class="card"><div class="poster"></div><div class="t">Тайтл</div></div>
+          <div class="card"><div class="poster"></div><div class="t">Тайтл</div></div>
+          <div class="card"><div class="poster"></div><div class="t">Тайтл</div></div>
+          <div class="card"><div class="poster"></div><div class="t">Тайтл</div></div>
+          <div class="card"><div class="poster"></div><div class="t">Тайтл</div></div>
+          <div class="card"><div class="poster"></div><div class="t">Тайтл</div></div>
+          <div class="card"><div class="poster"></div><div class="t">Тайтл</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ТАЙТЛ -->
+    <div class="screen"><div class="tag">Экран 3 — Страница тайтла</div>
+      <div class="title-head">
+        <div class="poster"></div>
+        <div>
+          <h1 style="margin-bottom:4px">Семь рыцарей королевства Марронье</h1>
+          <div class="muted">Marronnier Oukoku no Shichinin no Kishi · 2026 · ТВ · Онгоинг</div>
+          <div class="stats"><div><b>8.4</b><span>Yummy</span></div><div><b>8.1</b><span>Shikimori</span></div><div><b>12</b><span>эпизодов</span></div></div>
+          <div class="chips"><span class="chip">Фэнтези</span><span class="chip">Приключения</span><span class="chip">Сёнэн</span></div>
+          <p class="muted">Полное описание тайтла из API.</p>
+          <button class="btn">▶ Продолжить с 12 серии</button> <button class="btn ghost">+ В библиотеку</button>
+        </div>
+      </div>
+      <h2>Эпизоды</h2>
+      <div class="dubs"><span class="dub on">AniLibria</span><span class="dub">AnimeVost</span><span class="dub">Субтитры</span></div>
+      <div class="ep"><div class="thumb"></div><div class="num">1</div><div><b>Эпизод 1</b><div class="meta">24:00 · Kodik</div></div><button class="btn ghost">▶</button></div>
+      <div class="ep"><div class="thumb"></div><div class="num">2</div><div><b>Эпизод 2</b><div class="meta">24:00 · Kodik</div></div><button class="btn ghost">▶</button></div>
+      <div class="ep"><div class="thumb"></div><div class="num">12</div><div><b>Эпизод 12</b><div class="meta">13:20 из 24:00 · Kodik</div></div><button class="btn">Продолжить</button></div>
+    </div>
+
+    <!-- БИБЛИОТЕКА -->
+    <div class="screen"><div class="tag">Экран 4 — Библиотека</div>
+      <h1>Библиотека</h1>
+      <div class="tabs"><div class="tab on">Смотрю · 4</div><div class="tab">В планах · 7</div><div class="tab">Просмотрено · 12</div><div class="tab">Отложено · 1</div><div class="tab">Брошено · 2</div></div>
+      <div class="grid">
+        <div class="card"><div class="poster"></div><div class="t">Тайтл</div></div>
+        <div class="card"><div class="poster"></div><div class="t">Тайтл</div></div>
+        <div class="card"><div class="poster"></div><div class="t">Тайтл</div></div>
+        <div class="card"><div class="poster"></div><div class="t">Тайтл</div></div>
+      </div>
+    </div>
+
+    <!-- ИСТОРИЯ -->
+    <div class="screen"><div class="tag">Экран 5 — История</div>
+      <h1>История</h1>
+      <div class="hlist">
+        <div class="hrow"><div class="poster"></div><div><b>Семь рыцарей…</b><div class="muted">Эпизод 12 · 12:41</div></div><div class="muted">сегодня, 21:14</div><button class="btn ghost">Продолжить</button></div>
+        <div class="hrow"><div class="poster"></div><div><b>Другой тайтл</b><div class="muted">Эпизод 3 · 4:10</div></div><div class="muted">вчера, 19:02</div><button class="btn ghost">Продолжить</button></div>
+      </div>
+    </div>
+
+    <!-- НАСТРОЙКИ -->
+    <div class="screen"><div class="tag">Экран 6 — Настройки</div>
+      <h1>Настройки</h1>
+      <div class="settings">
+        <div class="set"><div><b>Качество по умолчанию</b><small>Какое качество запрашивать, если доступно несколько</small></div><select><option>1080p</option><option selected>720p</option><option>480p</option></select></div>
+        <div class="set"><div><b>Автопропуск OP/ED</b><small>Пропускать заставки автоматически, если источник дал тайминги</small></div><div class="sw"></div></div>
+        <div class="set"><div><b>Тема</b><small>Тёмная, светлая или как в системе</small></div><select><option selected>Тёмная</option><option>Светлая</option><option>Системная</option></select></div>
+        <div class="set"><div><b>Папка загрузок</b><small>~/Видео/Yumiko</small></div><button class="btn ghost">Изменить</button></div>
+        <div class="set"><div><b>Лимит кеша постеров</b><small>Сейчас занято 182 МБ</small></div><select><option>500 МБ</option><option selected>1 ГБ</option><option>2 ГБ</option></select></div>
+        <div class="set"><div><b>Сбросить данные</b><small>Библиотека, прогресс и история будут удалены</small></div><button class="btn ghost">Сбросить</button></div>
+      </div>
+    </div>
+
+    <div class="screen"><div class="tag">Экран 7 — Встроенный плеер</div>
+      <p class="muted">Прототип плеера — отдельный тикет «UX встроенного плеера» (#8), он ждёт ресёрч по потокам.</p>
+    </div>
+
+  </main>
+</div>
+</body>
+</html>
