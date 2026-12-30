@@ -1,0 +1,49 @@
+{
+  "response": [
+    {
+      "count": 9004,
+      "type": {
+        "name": "Сериал",
+        "value": 1,
+        "shortname": "ТВ",
+        "alias": "tv"
+      }
+    },
+    {
+      "count": 5227,
+      "type": {
+        "name": "Полнометражный фильм",
+        "value": 2,
+        "shortname": "п/ф",
+        "alias": "movie"
+      }
+    },
+    {
+      "count": 4510,
+      "type": {
+        "name": "ONA",
+        "value": 7,
+        "shortname": "ONA",
+        "alias": "ona"
+      }
+    },
+    {
+      "count": 2746,
+      "type": {
+        "name": "OVA",
+        "value": 4,
+        "shortname": "OVA",
+        "alias": "ova"
+      }
+    },
+    {
+      "count": 2596,
+      "type": {
+        "name": "Спешл",
+        "value": 5,
+        "shortname": "спешл",
+        "alias": "special"
+      }
+    }
+  ]
+}

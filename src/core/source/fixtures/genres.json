@@ -1,0 +1,258 @@
+{
+  "response": {
+    "genres": [
+      {
+        "title": "Бисёнэн",
+        "href": "bisenen",
+        "value": 2,
+        "more_titles": [
+          "Бисёнен"
+        ],
+        "group_id": -1
+      },
+      {
+        "title": "Дзёсэй",
+        "href": "dzesej",
+        "value": 4,
+        "more_titles": [
+          "Дзёсей"
+        ],
+        "group_id": -1
+      },
+      {
+        "title": "Махо-сёдзё",
+        "href": "maho-sedze",
+        "value": 5,
+        "more_titles": [
+          "Махо-сёдзе"
+        ],
+        "group_id": -1
+      },
+      {
+        "title": "Сёдзё",
+        "href": "sedze",
+        "value": 6,
+        "more_titles": [
+          "Сёдзе"
+        ],
+        "group_id": -1
+      },
+      {
+        "title": "Сёдзё-ай",
+        "href": "sedze-aj",
+        "value": 7,
+        "more_titles": [
+          "Сёдзе-ай",
+          "Юри"
+        ],
+        "group_id": -1
+      },
+      {
+        "title": "Сёнэн",
+        "href": "senen",
+        "value": 8,
+        "more_titles": [
+          "Сёнен"
+        ],
+        "group_id": -1
+      },
+      {
+        "title": "Сёнэн-ай",
+        "href": "senen-aj",
+        "value": 9,
+        "more_titles": [
+          "Сёнен-ай",
+          "Яой"
+        ],
+        "group_id": -1
+      },
+      {
+        "title": "Сэйнэн",
+        "href": "sejnen",
+        "value": 10,
+        "more_titles": [
+          "Сэйнён",
+          "Сейнен",
+          "Сейнэн"
+        ],
+        "group_id": -1
+      },
+      {
+        "title": "Этти",
+        "href": "etti",
+        "value": 11,
+        "more_titles": [],
+        "group_id": -1
+      },
+      {
+        "title": "Вестерн",
+        "href": "vestern",
+        "value": 13,
+        "more_titles": [],
+        "group_id": -2
+      },
+      {
+        "title": "Детектив",
+        "href": "detektiv",
+        "value": 14,
+        "more_titles": [
+          "детектив"
+        ],
+        "group_id": -2
+      },
+      {
+        "title": "Драма",
+        "href": "drama",
+        "value": 15,
+        "more_titles": [
+          "драма"
+        ],
+        "group_id": -2
+      },
+      {
+        "title": "Комедия",
+        "href": "komediya",
+        "value": 16,
+        "more_titles": [
+          "комедия"
+        ],
+        "group_id": -2
+      },
+      {
+        "title": "Пародия",
+        "href": "parodiya",
+        "value": 17,
+        "more_titles": [],
+        "group_id": 16
+      },
+      {
+        "title": "Преступный мир",
+        "href": "prestupnyj-mir",
+        "value": 18,
+        "more_titles": [],
+        "group_id": -2
+      },
+      {
+        "title": "Воры",
+        "href": "vori",
+        "value": 19,
+        "more_titles": [],
+        "group_id": 18
+      },
+      {
+        "title": "Мафия/Якудза",
+        "href": "mafiya-yakudza",
+        "value": 20,
+        "more_titles": [],
+        "group_id": 18
+      },
+      {
+        "title": "Охотники за головами",
+        "href": "ohotniki-za-golovami",
+        "value": 21,
+        "more_titles": [],
+        "group_id": 18
+      },
+      {
+        "title": "Пираты",
+        "href": "piraty",
+        "value": 22,
+        "more_titles": [],
+        "group_id": -3
+      },
+      {
+        "title": "Террористы",
+        "href": "terroristy",
+        "value": 23,
+        "more_titles": [],
+        "group_id": 18
+      },
+      {
+        "title": "Убийцы",
+        "href": "ubijcy",
+        "value": 24,
+        "more_titles": [],
+        "group_id": 18
+      },
+      {
+        "title": "Меха",
+        "href": "meha",
+        "value": 25,
+        "more_titles": [],
+        "group_id": -1
+      },
+      {
+        "title": "Андроиды",
+        "href": "androidy",
+        "value": 26,
+        "more_titles": [],
+        "group_id": 37
+      },
+      {
+        "title": "Пилотируемые роботы",
+        "href": "pilotiruemye-roboty",
+        "value": 27,
+        "more_titles": [],
+        "group_id": 25
+      },
+      {
+        "title": "Силовые костюмы",
+        "href": "silovye-kostyumy",
+        "value": 28,
+        "more_titles": [],
+        "group_id": 37
+      },
+      {
+        "title": "Искусственный интеллект",
+        "href": "ii",
+        "value": 29,
+        "more_titles": [],
+        "group_id": 37
+      },
+      {
+        "title": "Трансформеры",
+        "href": "transformery",
+        "value": 30,
+        "more_titles": [],
+        "group_id": 25
+      },
+      {
+        "title": "Мистика",
+        "href": "mistika",
+        "value": 31,
+        "more_titles": [],
+        "group_id": -2
+      },
+      {
+        "title": "Приключения",
+        "href": "priklyucheniya",
+        "value": 32,
+        "more_titles": [
+          "приключения"
+        ],
+        "group_id": -2
+      },
+      {
+        "title": "Романтика",
+        "href": "romantika",
+        "value": 33,
+        "more_titles": [],
+        "group_id": -2
+      }
+    ],
+    "groups": [
+      {
+        "title": "Японские",
+        "id": -1
+      },
+      {
+        "title": "Классические",
+        "id": -2
+      },
+      {
+        "title": "Другие жанры",
+        "id": -3
+      }
+    ]
+  }
+}

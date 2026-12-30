@@ -1,0 +1,263 @@
+{
+  "response": {
+    "duration": 17317,
+    "description": "История необычного дуэта — разумного меча Наставника и юной кошкодевочки Фран — набирает обороты. Оставив позади первые победы, герои отправляются в долгое странствие к океану. Фран всё ближе к заветной цели своего народа — эволюции, но на пути встают не только элитные монстры, но и древние заговоры магических королевств. Наставнику придется выйти за пределы своих возможностей, чтобы стать для ученицы не просто оружием, а настоящей защитой в мире, где на них открыта охота.",
+    "poster": {
+      "fullsize": "//static.yani.tv/posters/full/1637000439.jpg",
+      "big": "//static.yani.tv/posters/big/1637000439.webp",
+      "small": "//static.yani.tv/posters/small/1637000439.webp",
+      "medium": "//static.yani.tv/posters/medium/1637000439.webp",
+      "huge": "//static.yani.tv/posters/huge/1637000439.avif",
+      "mega": "//static.yani.tv/posters/mega/1637000439.avif"
+    },
+    "title": "О моём перерождении в меч 2",
+    "anime_url": "o-moem-pererozhdenii-mech-2",
+    "anime_id": 10468,
+    "created_at": 0,
+    "rating": {
+      "average": 8.09999999999996,
+      "counters": 1330,
+      "kp_rating": 7.8,
+      "imdb_rating": 7.3,
+      "shikimori_rating": 7.31720430107527,
+      "anidub_rating": 0,
+      "myanimelist_rating": 7.5,
+      "worldart_rating": 0
+    },
+    "genres": [
+      {
+        "title": "Приключения",
+        "url": "/catalog/category/priklyucheniya",
+        "id": 32,
+        "alias": "priklyucheniya"
+      },
+      {
+        "title": "Фэнтези",
+        "url": "/catalog/category/fentezi",
+        "id": 42,
+        "alias": "fentezi"
+      },
+      {
+        "title": "Экшен",
+        "url": "/catalog/category/ekshen",
+        "id": 63,
+        "alias": "ekshen"
+      },
+      {
+        "title": "Полулюди",
+        "url": "/catalog/category/lyudi-zveri",
+        "id": 97,
+        "alias": "lyudi-zveri"
+      },
+      {
+        "title": "Исэкай",
+        "url": "/catalog/category/isekai",
+        "id": 106,
+        "alias": "isekai"
+      }
+    ],
+    "year": 2026,
+    "min_age": {
+      "value": 3,
+      "title_long": "PG-13 (от 13 лет)",
+      "title": "PG-13"
+    },
+    "views": 1936347,
+    "season": 4,
+    "anime_status": {
+      "value": 0,
+      "title": "вышел",
+      "alias": "released",
+      "class": ""
+    },
+    "type": {
+      "name": "Сериал",
+      "value": 1,
+      "shortname": "ТВ",
+      "alias": "tv"
+    },
+    "remote_ids": {
+      "worldart_id": 11605,
+      "shikimori_id": 53913,
+      "anidub_id": 0,
+      "anilibria_alias": "tensei-shitara-ken-deshita-2nd-season",
+      "myanimelist_id": 53913,
+      "kp_id": 4903753,
+      "imdb_id": "tt15483602",
+      "worldart_type": "animation",
+      "sr_id": 0
+    },
+    "top": {
+      "global": 851,
+      "category": 575
+    },
+    "blocked_in": [
+      "IN"
+    ],
+    "other_titles": [
+      "I became the sword by transmigrating 2nd Season",
+      "Reincarnated as a Sword 2nd Season",
+      "Reincarnated as a Sword Season 2",
+      "TenKen 2",
+      "Tensei shitara Ken deshita 2",
+      "Tensei shitara Ken deshita II",
+      "Про моє переродження в меч 2",
+      "転生したら剣でした2"
+    ],
+    "translates": [
+      {
+        "value": 4,
+        "title": "Многоголосый",
+        "href": "multivoice"
+      },
+      {
+        "value": 5,
+        "title": "Одноголосый",
+        "href": "single"
+      },
+      {
+        "value": 6,
+        "title": "Двухголосый",
+        "href": "duet"
+      }
+    ],
+    "creators": [
+      {
+        "url": "/catalog/director/51",
+        "title": "Исихира Синдзи",
+        "id": 51
+      }
+    ],
+    "studios": [
+      {
+        "id": 341,
+        "title": "C2C",
+        "uri": "c2c",
+        "url": "/catalog/studio/c2c"
+      }
+    ],
+    "original": "Ранобэ",
+    "source": {
+      "value": 6,
+      "title": "Ранобэ",
+      "alias": "light-novel"
+    },
+    "viewing_order": [
+      {
+        "anime_id": 4826,
+        "anime_url": "o-moem-pererozhdenii-v-mech-1",
+        "data": {
+          "text": "адаптация ранобэ",
+          "id": 311,
+          "index": 0
+        },
+        "poster": {
+          "fullsize": "//static.yani.tv/posters/full/1636668646.jpg",
+          "big": "//static.yani.tv/posters/big/1636668646.webp",
+          "small": "//static.yani.tv/posters/small/1636668646.webp",
+          "medium": "//static.yani.tv/posters/medium/1636668646.webp",
+          "huge": "//static.yani.tv/posters/huge/1636668646.avif",
+          "mega": "//static.yani.tv/posters/mega/1636668646.avif"
+        },
+        "title": "О моём перерождении в меч",
+        "anime_status": {
+          "value": 0,
+          "title": "вышел",
+          "alias": "released",
+          "class": ""
+        },
+        "type": {
+          "name": "Сериал",
+          "value": 1,
+          "shortname": "ТВ",
+          "alias": "tv"
+        },
+        "year": 2022,
+        "user": {
+          "list": {
+            "list": null,
+            "is_fav": false,
+            "is_sub": false
+          }
+        },
+        "description": "Попаданцам вечно не везёт. Как в прошлой жизни, в которой они, как правило, погибли жестокой глупой смертью, так и в нынешней, где они часто оказываются не в самом выгодном положении. Главному герою этой истории не повезло вдвойне: мало того, что коньки отбросил, вместе с коньками он лишился ног, рук, головы и вообще тела, так как переродился в меч! Да ещё с корабля на бал очутился посреди леса, кишащего монстрами.\nВот в этом хаосе он и повстречал девушку-кошку, которая сбежала от своих хозяев и их жестокого с ней обращения.\nДевушка представляется как Фран, а вот меч никак не может назвать имя и не потому что рта нет, а потому что – забыл. Фран любезно дарует мечу имя Мастер, а меч великодушно обещает девушке дружбу и защиту. Отныне они команда, которая будет мочить злодеев, биться за добро и справедливость, ну и параллельно прокачиваться потихоньку.",
+        "rating": 7.82761705917511
+      },
+      {
+        "anime_id": 10468,
+        "anime_url": "o-moem-pererozhdenii-mech-2",
+        "data": {
+          "text": "продолжение",
+          "id": 311,
+          "index": 1
+        },
+        "poster": {
+          "fullsize": "//static.yani.tv/posters/full/1637000439.jpg",
+          "big": "//static.yani.tv/posters/big/1637000439.webp",
+          "small": "//static.yani.tv/posters/small/1637000439.webp",
+          "medium": "//static.yani.tv/posters/medium/1637000439.webp",
+          "huge": "//static.yani.tv/posters/huge/1637000439.avif",
+          "mega": "//static.yani.tv/posters/mega/1637000439.avif"
+        },
+        "title": "О моём перерождении в меч 2",
+        "anime_status": {
+          "value": 0,
+          "title": "вышел",
+          "alias": "released",
+          "class": ""
+        },
+        "type": {
+          "name": "Сериал",
+          "value": 1,
+          "shortname": "ТВ",
+          "alias": "tv"
+        },
+        "year": 2026,
+        "user": {
+          "list": {
+            "list": null,
+            "is_fav": false,
+            "is_sub": false
+          }
+        },
+        "description": "История необычного дуэта — разумного меча Наставника и юной кошкодевочки Фран — набирает обороты. Оставив позади первые победы, герои отправляются в долгое странствие к океану. Фран всё ближе к заветной цели своего народа — эволюции, но на пути встают не только элитные монстры, но и древние заговоры магических королевств. Наставнику придется выйти за пределы своих возможностей, чтобы стать для ученицы не просто оружием, а настоящей защитой в мире, где на них открыта охота.",
+        "rating": 8.09999999999996
+      }
+    ],
+    "episodes": {
+      "count": 12,
+      "aired": 12,
+      "next_date": 1798038000,
+      "prev_date": 1797433200
+    },
+    "comments_count": 1714,
+    "parent_comments_count": 782,
+    "reviews_count": 0,
+    "blogger_videos_count": 1,
+    "partner_videos_count": 1,
+    "trailers_count": 6,
+    "collections_count": 3,
+    "random_screenshots": [
+      {
+        "time": -21,
+        "id": 609361149,
+        "episode": "1",
+        "sizes": {
+          "small": "https://a.tut-video.net/data/10468/1/frames/mw8jrtd2/1.avif",
+          "full": "https://a.tut-video.net/data/10468/1/frames/mw8jrtd2/1.avif"
+        }
+      },
+      {
+        "time": -22,
+        "id": 609361150,
+        "episode": "1",
+        "sizes": {
+          "small": "https://a.tut-video.net/data/10468/1/frames/mw8jrtd2/2.avif",
+          "full": "https://a.tut-video.net/data/10468/1/frames/mw8jrtd2/2.avif"
+        }
+      }
+    ],
+    "posts_count": 4,
+    "lists_count": 19406
+  }
+}

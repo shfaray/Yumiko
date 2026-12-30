@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IPC_CHANNELS } from '../../shared/channels'
 import { DEFAULT_SETTINGS } from '../../shared/settings'
 import { createSettingsStore } from '../settings'
+import type { SourceClient } from '../source/client'
 import { registerIpcHandlers } from './index'
 
 const { handlers } = vi.hoisted(() => ({
@@ -24,7 +25,14 @@ let workdir: string | null = null
 beforeEach(() => {
   handlers.clear()
   workdir = mkdtempSync(join(tmpdir(), 'yumiko-ipc-'))
-  registerIpcHandlers({ settings: createSettingsStore(join(workdir, 'settings.json')) })
+  const source = {
+    home: vi.fn(),
+    title: vi.fn(),
+    episodes: vi.fn(),
+    search: vi.fn(),
+    genres: vi.fn()
+  } as unknown as SourceClient
+  registerIpcHandlers({ settings: createSettingsStore(join(workdir, 'settings.json')), source })
 })
 
 afterEach(() => {

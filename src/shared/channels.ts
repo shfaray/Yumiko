@@ -4,7 +4,17 @@
  */
 export const IPC_CHANNELS = {
   settingsGet: 'settings.get',
-  settingsSet: 'settings.set'
+  settingsSet: 'settings.set',
+  catalogHome: 'catalog.home',
+  catalogSearch: 'catalog.search',
+  catalogGenres: 'catalog.genres',
+  titleGet: 'title.get',
+  titleEpisodes: 'title.episodes'
+} as const
+
+export const IPC_EVENTS = {
+  cacheUpdated: 'cache.updated'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]
+export type IpcEvent = (typeof IPC_EVENTS)[keyof typeof IPC_EVENTS]

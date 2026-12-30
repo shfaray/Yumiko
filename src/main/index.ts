@@ -2,8 +2,16 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron'
 import { openDatabase, type DatabaseHandle } from './db'
-import { registerIpcHandlers } from './ipc'
+import { registerIpcHandlers, broadcastCacheUpdated } from './ipc'
 import { createSettingsStore } from './settings'
+import { createJsonCache } from './source/cache'
+import { createSourceClient } from './source/client'
+import { fetchBinary, fetchJson } from './source/http'
+import { createPosterCache } from './source/posters'
+import { createTitlesRepository } from './source/titles'
+import { registerPosterProtocol, registerPosterScheme } from './media/posters'
+
+registerPosterScheme()
 
 let mainWindow: BrowserWindow | null = null
 let database: DatabaseHandle | null = null
@@ -60,7 +68,7 @@ function applyContentSecurityPolicy(): void {
       responseHeaders: {
         ...details.responseHeaders,
         'Content-Security-Policy': [
-          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'"
+          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: yumi-poster:; font-src 'self' data:; connect-src 'self'"
         ]
       }
     })
@@ -103,7 +111,26 @@ void app.whenReady().then(() => {
       migrationsFolder: migrationsFolder()
     })
 
-    registerIpcHandlers({ settings })
+    const cache = createJsonCache(database.db)
+    const titles = createTitlesRepository(database.db)
+    const source = createSourceClient({
+      cache,
+      fetchJson,
+      onUpdated: broadcastCacheUpdated,
+      saveTitle: titles.save
+    })
+    const posterCache = createPosterCache({
+      db: database.db,
+      dir: join(userData, 'cache', 'posters'),
+      limitMb: () => settings.get().posterCacheLimitMb,
+      fetchBinary
+    })
+
+    registerPosterProtocol(posterCache)
+    cache.purgeExpired(Math.floor(Date.now() / 1000))
+    setInterval(() => cache.purgeExpired(Math.floor(Date.now() / 1000)), 60 * 60 * 1000).unref()
+
+    registerIpcHandlers({ settings, source })
   } catch (error) {
     dialog.showErrorBox('Yumiko не запустилась', error instanceof Error ? error.message : String(error))
     app.quit()

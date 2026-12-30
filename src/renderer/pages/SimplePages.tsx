@@ -1,27 +1,5 @@
 import { EmptyState, Page } from '../components/Page'
 
-export function HomePage(): React.JSX.Element {
-  return (
-    <Page title="Главная" subtitle="Новинки, онгоинги и продолжение просмотра">
-      <EmptyState
-        title="Каталог подключится на этапе 2"
-        hint="Здесь появятся hero-блок и четыре ряда из GET /feed."
-      />
-    </Page>
-  )
-}
-
-export function CatalogPage(): React.JSX.Element {
-  return (
-    <Page title="Каталог" subtitle="Поиск и фильтры">
-      <EmptyState
-        title="Поиск и каталог подключится на этапе 2"
-        hint="Строка поиска, жанры, год, тип и статус будут ходить в GET /anime."
-      />
-    </Page>
-  )
-}
-
 export function LibraryPage(): React.JSX.Element {
   return (
     <Page title="Библиотека" subtitle="Пять статусов и прогресс">

@@ -1,13 +1,23 @@
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { Settings, SettingsPatch } from '../shared/settings'
 import { Sidebar, type PageId } from './components/Sidebar'
-import { CatalogPage, DownloadsPage, HistoryPage, HomePage, LibraryPage } from './pages/SimplePages'
+import { CatalogPage } from './pages/CatalogPage'
+import { HomePage } from './pages/HomePage'
+import { DownloadsPage, HistoryPage, LibraryPage } from './pages/SimplePages'
 import { SettingsPage } from './pages/SettingsPage'
+import { TitlePage } from './pages/TitlePage'
+
+type Route =
+  | { name: 'home' | 'library' | 'history' | 'downloads' | 'settings' }
+  | { name: 'catalog'; genreId?: number }
+  | { name: 'title'; id: number; from: 'home' | 'catalog'; genreId?: number }
 
 export function App(): React.JSX.Element {
-  const [page, setPage] = useState<PageId>('home')
+  const [route, setRoute] = useState<Route>({ name: 'home' })
   const [settings, setSettings] = useState<Settings | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     let cancelled = false
@@ -25,6 +35,19 @@ export function App(): React.JSX.Element {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    const unsubscribe = window.yumiko.events.onCacheUpdated(({ key }) => {
+      if (key === 'feed') {
+        void queryClient.invalidateQueries({ queryKey: ['home'] })
+      } else if (key.startsWith('title:')) {
+        void queryClient.invalidateQueries({ queryKey: ['title', Number(key.slice('title:'.length))] })
+      } else if (key.startsWith('videos:')) {
+        void queryClient.invalidateQueries({ queryKey: ['episodes', Number(key.slice('videos:'.length))] })
+      }
+    })
+    return unsubscribe
+  }, [queryClient])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -48,19 +71,53 @@ export function App(): React.JSX.Element {
     }
   }
 
+  const openTitle = (id: number): void => {
+    const from = route.name === 'catalog' ? 'catalog' : 'home'
+    setRoute({
+      name: 'title',
+      id,
+      from,
+      genreId: route.name === 'catalog' ? route.genreId : undefined
+    })
+  }
+
+  const activePage: PageId = route.name === 'title' ? 'catalog' : route.name
+
+  const navigate = (page: PageId): void => {
+    if (page === 'catalog') {
+      setRoute({ name: 'catalog' })
+      return
+    }
+    setRoute({ name: page })
+  }
+
   return (
     <div className="flex h-full bg-zinc-950 text-zinc-100">
-      <Sidebar active={page} onNavigate={setPage} />
+      <Sidebar active={activePage} onNavigate={navigate} />
       <main className="relative flex min-w-0 flex-1 flex-col">
         {error ? (
           <div className="border-b border-red-900/60 bg-red-950/40 px-8 py-2 text-xs text-red-300">{error}</div>
         ) : null}
-        {page === 'home' ? <HomePage /> : null}
-        {page === 'catalog' ? <CatalogPage /> : null}
-        {page === 'library' ? <LibraryPage /> : null}
-        {page === 'history' ? <HistoryPage /> : null}
-        {page === 'downloads' ? <DownloadsPage /> : null}
-        {page === 'settings' ? <SettingsPage settings={settings} onPatch={patchSettings} /> : null}
+
+        {route.name === 'home' ? <HomePage onOpenTitle={openTitle} /> : null}
+        {route.name === 'catalog' ? (
+          <CatalogPage key={route.genreId ?? 'all'} initialGenreId={route.genreId} onOpenTitle={openTitle} />
+        ) : null}
+        {route.name === 'title' ? (
+          <TitlePage
+            key={route.id}
+            id={route.id}
+            onBack={() =>
+              setRoute(route.from === 'catalog' ? { name: 'catalog', genreId: route.genreId } : { name: 'home' })
+            }
+            onOpenTitle={openTitle}
+            onGenre={(genreId) => setRoute({ name: 'catalog', genreId })}
+          />
+        ) : null}
+        {route.name === 'library' ? <LibraryPage /> : null}
+        {route.name === 'history' ? <HistoryPage /> : null}
+        {route.name === 'downloads' ? <DownloadsPage /> : null}
+        {route.name === 'settings' ? <SettingsPage settings={settings} onPatch={patchSettings} /> : null}
       </main>
     </div>
   )

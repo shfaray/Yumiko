@@ -1,0 +1,340 @@
+import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import type { TitleDetails, TitleEpisodes } from '../../shared/domain'
+import { PosterImage } from '../components/PosterImage'
+import { ErrorBanner, Skeleton, StaleBanner } from '../components/Status'
+import { apiCall } from '../lib/api'
+import { formatDuration, formatViews, plural } from '../lib/format'
+
+interface TitlePageProps {
+  id: number
+  onBack: () => void
+  onOpenTitle: (id: number) => void
+  onGenre: (id: number) => void
+}
+
+export function TitlePage({ id, onBack, onOpenTitle, onGenre }: TitlePageProps): React.JSX.Element {
+  const title = useQuery({
+    queryKey: ['title', id],
+    queryFn: () => apiCall(window.yumiko.title.get(id))
+  })
+  const episodes = useQuery({
+    queryKey: ['episodes', id],
+    queryFn: () => apiCall(window.yumiko.title.episodes(id))
+  })
+
+  if (title.isPending) {
+    return <TitleSkeleton onBack={onBack} />
+  }
+
+  if (title.isError && !title.data) {
+    return (
+      <div className="flex flex-col gap-4 px-8 py-7">
+        <BackButton onBack={onBack} />
+        <ErrorBanner error={title.error} onRetry={() => void title.refetch()} />
+      </div>
+    )
+  }
+
+  const details = title.data?.data
+  if (!details) {
+    return <TitleSkeleton onBack={onBack} />
+  }
+
+  return (
+    <div className="flex flex-col gap-6 overflow-y-auto px-8 py-7">
+      <BackButton onBack={onBack} />
+
+      {title.data.stale || title.data.offline ? <StaleBanner offline={title.data.offline} /> : null}
+
+      <TitleHead details={details} onGenre={onGenre} />
+
+      <EpisodeSection episodes={episodes.data?.data} loading={episodes.isPending} error={episodes.error} onRetry={() => void episodes.refetch()} episodeCount={details.episodes.count} />
+
+      {details.viewingOrder.length > 1 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-base font-semibold text-zinc-100">Порядок просмотра</h2>
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {details.viewingOrder.map((item) => (
+              <button
+                key={`${item.id}-${item.index}`}
+                type="button"
+                onClick={() => onOpenTitle(item.id)}
+                className={`flex w-[180px] shrink-0 flex-col gap-2 text-left ${item.id === details.id ? 'opacity-60' : ''}`}
+              >
+                <PosterImage poster={item.poster} alt={item.title} className="aspect-[2/3] w-full rounded-lg border border-zinc-800" />
+                <div className="flex flex-col gap-0.5">
+                  <span className="line-clamp-2 text-xs text-zinc-200">{item.title}</span>
+                  <span className="text-[11px] text-zinc-500">
+                    {[item.year, item.relation].filter(Boolean).join(' · ')}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </div>
+  )
+}
+
+function BackButton({ onBack }: { onBack: () => void }): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      onClick={onBack}
+      className="flex w-fit items-center gap-1.5 rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-200"
+    >
+      ← Назад
+    </button>
+  )
+}
+
+function TitleHead({ details, onGenre }: { details: TitleDetails; onGenre: (id: number) => void }): React.JSX.Element {
+  const englishTitle = details.otherTitles.find((entry) => /^[\p{Script=Latin}\d\s:!?',.-]+$/u.test(entry))
+  const totalMinutes = Math.round(details.durationSeconds / 60)
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  const durationLabel =
+    details.durationSeconds > 0 ? (hours > 0 ? `${hours} ч ${minutes} мин` : `${minutes} мин`) : '—'
+
+  return (
+    <div className="grid grid-cols-[220px_1fr] gap-6">
+      <PosterImage
+        poster={details.poster}
+        size="big"
+        alt={details.title}
+        className="aspect-[2/3] w-full rounded-xl border border-zinc-800"
+      />
+
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold leading-tight text-zinc-50">{details.title}</h1>
+          {englishTitle ? <p className="text-sm text-zinc-500">{englishTitle}</p> : null}
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {details.year ? <Chip>{details.year}</Chip> : null}
+          {details.typeLabel ? <Chip>{details.typeLabel}</Chip> : null}
+          {details.statusLabel ? <Chip>{details.statusLabel}</Chip> : null}
+          {details.minAge ? <Chip>{details.minAge}</Chip> : null}
+          {details.rating.average !== null ? (
+            <Chip accent>★ {details.rating.average.toFixed(1)}</Chip>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {details.genres.map((genre) => (
+            <button
+              key={genre.id}
+              type="button"
+              onClick={() => onGenre(genre.id)}
+              className="rounded-full border border-zinc-800 px-2.5 py-0.5 text-[11px] text-zinc-400 transition-colors hover:border-zinc-600 hover:text-zinc-200"
+            >
+              {genre.title}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex gap-8 rounded-xl border border-zinc-800 bg-zinc-900/40 px-4 py-3">
+          <Stat label="Эпизоды" value={details.episodes.count > 0 ? `${details.episodes.aired} из ${details.episodes.count}` : '—'} />
+          <Stat label="Длительность" value={durationLabel} />
+          <Stat label="Просмотры" value={details.views > 0 ? formatViews(details.views) : '—'} />
+          {details.rating.counters > 0 ? <Stat label="Оценок" value={formatViews(details.rating.counters)} /> : null}
+        </div>
+
+        {details.description ? (
+          <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-300">{details.description}</p>
+        ) : null}
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            disabled
+            title="Плеер подключается на этапе 4"
+            className="cursor-not-allowed rounded-lg bg-red-600/50 px-5 py-2 text-sm font-semibold text-white/70"
+          >
+            Смотреть
+          </button>
+          <span className="text-xs text-zinc-500">Встроенный плеер появится на этапе 4</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }): React.JSX.Element {
+  return (
+    <div className="flex flex-col">
+      <span className="text-sm font-medium text-zinc-200">{value}</span>
+      <span className="text-[11px] text-zinc-500">{label}</span>
+    </div>
+  )
+}
+
+function Chip({ children, accent = false }: { children: React.ReactNode; accent?: boolean }): React.JSX.Element {
+  return (
+    <span
+      className={`rounded-full border px-2.5 py-0.5 text-[11px] ${
+        accent ? 'border-amber-700/60 text-amber-300' : 'border-zinc-700 text-zinc-300'
+      }`}
+    >
+      {children}
+    </span>
+  )
+}
+
+function EpisodeSection({
+  episodes,
+  loading,
+  error,
+  onRetry,
+  episodeCount
+}: {
+  episodes: TitleEpisodes | undefined
+  loading: boolean
+  error: unknown
+  onRetry: () => void
+  episodeCount: number
+}): React.JSX.Element {
+  const [dubName, setDubName] = useState<string | null>(null)
+  const [playerId, setPlayerId] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (!episodes || episodes.dubs.length === 0) {
+      return
+    }
+    const currentDub = episodes.dubs.find((dub) => dub.name === dubName) ?? episodes.dubs[0]
+    if (!currentDub) {
+      return
+    }
+    if (currentDub.name !== dubName) {
+      setDubName(currentDub.name)
+    }
+    const players = currentDub.players
+    if (!players.some((player) => player.id === playerId)) {
+      setPlayerId(players[0]?.id ?? null)
+    }
+  }, [episodes, dubName, playerId])
+
+  const dub = episodes?.dubs.find((entry) => entry.name === dubName) ?? episodes?.dubs[0]
+  const player = dub?.players.find((entry) => entry.id === playerId) ?? dub?.players[0]
+
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-base font-semibold text-zinc-100">Эпизоды</h2>
+        {episodeCount > 0 ? (
+          <span className="text-xs text-zinc-500">
+            {episodeCount} {plural(episodeCount, 'серия', 'серии', 'серий')}
+          </span>
+        ) : null}
+      </div>
+
+      {loading ? (
+        <div className="flex flex-col gap-2">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton key={index} className="h-16" />
+          ))}
+        </div>
+      ) : error ? (
+        <ErrorBanner error={error} onRetry={onRetry} />
+      ) : !episodes || episodes.dubs.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-zinc-800 px-5 py-10 text-center text-sm text-zinc-500">
+          Источник не отдал эпизоды для этого тайтла
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-1.5">
+            {episodes.dubs.map((entry) => (
+              <button
+                key={entry.name}
+                type="button"
+                onClick={() => setDubName(entry.name)}
+                className={`rounded-lg border px-3 py-1.5 text-xs transition-colors ${
+                  entry.name === dub?.name
+                    ? 'border-red-600 bg-red-600/10 text-red-200'
+                    : 'border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                }`}
+              >
+                {entry.name}
+              </button>
+            ))}
+          </div>
+
+          {dub && dub.players.length > 1 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {dub.players.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  onClick={() => setPlayerId(entry.id)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                    entry.id === player?.id
+                      ? 'border-zinc-600 text-zinc-200'
+                      : 'border-zinc-800 text-zinc-500 hover:text-zinc-300'
+                  }`}
+                >
+                  {entry.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="flex flex-col gap-1.5">
+            {player?.episodes.map((episode) => (
+              <div
+                key={`${episode.videoId}`}
+                className="grid grid-cols-[56px_1fr_auto_auto] items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900/40 px-3 py-2.5"
+              >
+                <span className="grid size-10 place-items-center rounded-lg bg-zinc-800 text-sm font-semibold text-zinc-200">
+                  {episode.number}
+                </span>
+                <div className="flex min-w-0 flex-col">
+                  <span className="text-sm text-zinc-200">Серия {episode.number}</span>
+                  <span className="text-[11px] text-zinc-500">
+                    {player.name}
+                    {episode.duration > 0 ? ` · ${formatDuration(episode.duration)}` : ''}
+                  </span>
+                </div>
+                <div className="flex gap-1">
+                  {episode.opening ? <Mark label="OP" /> : null}
+                  {episode.ending ? <Mark label="ED" /> : null}
+                </div>
+                <button
+                  type="button"
+                  disabled
+                  title="Плеер подключается на этапе 4"
+                  className="cursor-not-allowed rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-500"
+                >
+                  Смотреть
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+function Mark({ label }: { label: string }): React.JSX.Element {
+  return <span className="rounded border border-zinc-700 px-1 py-0.5 text-[10px] text-zinc-500">{label}</span>
+}
+
+function TitleSkeleton({ onBack }: { onBack: () => void }): React.JSX.Element {
+  return (
+    <div className="flex flex-col gap-6 px-8 py-7">
+      <BackButton onBack={onBack} />
+      <div className="flex gap-6">
+        <Skeleton className="aspect-[2/3] w-[220px]" />
+        <div className="flex flex-1 flex-col gap-3">
+          <Skeleton className="h-8 w-2/3" />
+          <Skeleton className="h-5 w-1/3" />
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      </div>
+    </div>
+  )
+}

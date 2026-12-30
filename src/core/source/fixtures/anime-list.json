@@ -1,0 +1,358 @@
+{
+  "response": [
+    {
+      "description": "Мир разделён на четыре народа: Водные племена, Королевство земли, Воздушные кочевники и Страна огня. В этом мире часть людей из каждого народа обладает способностью к контролю своего элемента, такие люди именуют себя магами воды, земли, воздуха или огня. Только аватар является властелином всех четырёх стихий. Его роль заключается в поддержке баланса между народами и сохранении мирового порядка. Однажды предводитель Страны огня, Хозяин огня, развязал войну со всем миром с целью подчинить себе остальные народы. Ответственность за спасение мира легла на плечи 12-летнего мальчика, мага воздуха по имени Аанг, который узнал, что он аватар. Аанг отправляется в опасное путешествие вместе со своими отважными друзьями из Племени воды, Катарой и её братом Соккой. Ему предстоит овладеть всеми стихиями, пройти через множество испытаний, перебороть свои страхи и сразить Хозяина огня, чтобы остановить войну и восстановить равновесие в мире.",
+      "poster": {
+        "fullsize": "//static.yani.tv/posters/full/1636669570.jpg",
+        "big": "//static.yani.tv/posters/big/1636669570.webp",
+        "small": "//static.yani.tv/posters/small/1636669570.webp",
+        "medium": "//static.yani.tv/posters/medium/1636669570.webp",
+        "huge": "//static.yani.tv/posters/huge/1636669570.avif",
+        "mega": "//static.yani.tv/posters/mega/1636669570.avif"
+      },
+      "title": "Аватар: Легенда об Аанге",
+      "anime_url": "avatar-legenda-ob-aange",
+      "anime_id": 10818,
+      "created_at": 0,
+      "rating": {
+        "average": 9.43932308997362,
+        "counters": 4491,
+        "kp_rating": 0,
+        "imdb_rating": 0,
+        "anidub_rating": 0,
+        "myanimelist_rating": 0,
+        "shikimori_rating": 0
+      },
+      "genres": [
+        {
+          "title": "Сёнэн",
+          "url": "/catalog/category/senen",
+          "id": 8,
+          "alias": "senen"
+        },
+        {
+          "title": "Драма",
+          "url": "/catalog/category/drama",
+          "id": 15,
+          "alias": "drama"
+        },
+        {
+          "title": "Комедия",
+          "url": "/catalog/category/komediya",
+          "id": 16,
+          "alias": "komediya"
+        },
+        {
+          "title": "Приключения",
+          "url": "/catalog/category/priklyucheniya",
+          "id": 32,
+          "alias": "priklyucheniya"
+        },
+        {
+          "title": "Романтика",
+          "url": "/catalog/category/romantika",
+          "id": 33,
+          "alias": "romantika"
+        },
+        {
+          "title": "Фантастика",
+          "url": "/catalog/category/fantastika",
+          "id": 37,
+          "alias": "fantastika"
+        },
+        {
+          "title": "Фэнтези",
+          "url": "/catalog/category/fentezi",
+          "id": 42,
+          "alias": "fentezi"
+        },
+        {
+          "title": "Магия",
+          "url": "/catalog/category/magiya",
+          "id": 51,
+          "alias": "magiya"
+        },
+        {
+          "title": "Целый фэнтези мир",
+          "url": "/catalog/category/celyj-fentezi-mir",
+          "id": 59,
+          "alias": "celyj-fentezi-mir"
+        },
+        {
+          "title": "Экшен",
+          "url": "/catalog/category/ekshen",
+          "id": 63,
+          "alias": "ekshen"
+        },
+        {
+          "title": "Боевые искусства",
+          "url": "/catalog/category/boevye-iskusstva",
+          "id": 64,
+          "alias": "boevye-iskusstva"
+        },
+        {
+          "title": "Война",
+          "url": "/catalog/category/vojna",
+          "id": 75,
+          "alias": "vojna"
+        },
+        {
+          "title": "Военная тематика",
+          "url": "/catalog/category/voennaya-tematika",
+          "id": 76,
+          "alias": "voennaya-tematika"
+        },
+        {
+          "title": "Не японское",
+          "url": "/catalog/category/ne-yaponskoe",
+          "id": 101,
+          "alias": "ne-yaponskoe"
+        },
+        {
+          "title": "Сверхъестественное",
+          "url": "/catalog/category/sverh-estestvennoe",
+          "id": 103,
+          "alias": "sverh-estestvennoe"
+        }
+      ],
+      "year": 2005,
+      "min_age": {
+        "value": 2,
+        "title_long": "PG (для детей)",
+        "title": "PG"
+      },
+      "views": 2196133,
+      "season": 1,
+      "anime_status": {
+        "value": 0,
+        "title": "вышел",
+        "alias": "released",
+        "class": ""
+      },
+      "type": {
+        "name": "ONA",
+        "value": 7,
+        "shortname": "ONA",
+        "alias": "ona"
+      },
+      "remote_ids": {
+        "worldart_id": 547,
+        "shikimori_id": 0,
+        "anidub_id": 0,
+        "anilibria_alias": "",
+        "myanimelist_id": 0,
+        "kp_id": 401152,
+        "imdb_id": "",
+        "worldart_type": "cinema",
+        "sr_id": 0
+      },
+      "top": {
+        "category": 1,
+        "global": 1
+      },
+      "blocked_in": [
+        "IN"
+      ]
+    },
+    {
+      "description": "Девочка Тихиро вместе с родителями переезжают в свой новый дом. Сбившись с дороги, они оказываются в странном безлюдном городе, где столы ломятся от количества блюд. Родители с жадностью бросаются на еду и к ужасу и удивлению Тихиро превращаются в свиней. Они стали пленниками злой колдуньи Юбабы, хозяйки таинственного мира древних богов и могущественных духов. Тихиро решает во что бы то ни стало вернуть родителям их прежний облик.",
+      "poster": {
+        "fullsize": "//static.yani.tv/posters/full/1636666502.jpg",
+        "big": "//static.yani.tv/posters/big/1636666502.webp",
+        "small": "//static.yani.tv/posters/small/1636666502.webp",
+        "medium": "//static.yani.tv/posters/medium/1636666502.webp",
+        "huge": "//static.yani.tv/posters/huge/1636666502.avif",
+        "mega": "//static.yani.tv/posters/mega/1636666502.avif"
+      },
+      "title": "Унесенные призраками",
+      "anime_url": "unesennye-prizrakami",
+      "anime_id": 1486,
+      "created_at": 0,
+      "rating": {
+        "average": 9.24139005725318,
+        "counters": 6417,
+        "kp_rating": 8.6,
+        "imdb_rating": 8.6,
+        "anidub_rating": 0,
+        "myanimelist_rating": 8.77,
+        "shikimori_rating": 8.95136693475733
+      },
+      "genres": [
+        {
+          "title": "Сёнэн",
+          "url": "/catalog/category/senen",
+          "id": 8,
+          "alias": "senen"
+        },
+        {
+          "title": "Драма",
+          "url": "/catalog/category/drama",
+          "id": 15,
+          "alias": "drama"
+        },
+        {
+          "title": "Приключения",
+          "url": "/catalog/category/priklyucheniya",
+          "id": 32,
+          "alias": "priklyucheniya"
+        },
+        {
+          "title": "Фэнтези",
+          "url": "/catalog/category/fentezi",
+          "id": 42,
+          "alias": "fentezi"
+        },
+        {
+          "title": "Драконы",
+          "url": "/catalog/category/drakony",
+          "id": 49,
+          "alias": "drakony"
+        },
+        {
+          "title": "Параллельный мир",
+          "url": "/catalog/category/parallel-nyj-mir",
+          "id": 62,
+          "alias": "parallel-nyj-mir"
+        },
+        {
+          "title": "Сверхъестественное",
+          "url": "/catalog/category/sverh-estestvennoe",
+          "id": 103,
+          "alias": "sverh-estestvennoe"
+        }
+      ],
+      "year": 2001,
+      "min_age": {
+        "value": 2,
+        "title_long": "PG (для детей)",
+        "title": "PG"
+      },
+      "views": 647626,
+      "season": 3,
+      "anime_status": {
+        "value": 0,
+        "title": "вышел",
+        "alias": "released",
+        "class": ""
+      },
+      "type": {
+        "name": "Полнометражный фильм",
+        "value": 2,
+        "shortname": "п/ф",
+        "alias": "movie"
+      },
+      "remote_ids": {
+        "worldart_id": 87,
+        "shikimori_id": 199,
+        "anidub_id": 0,
+        "anilibria_alias": "",
+        "myanimelist_id": 199,
+        "kp_id": 370,
+        "imdb_id": "tt0245429",
+        "worldart_type": "animation",
+        "sr_id": 0
+      },
+      "top": {
+        "category": 1,
+        "global": 2
+      },
+      "blocked_in": [
+        "IN"
+      ]
+    },
+    {
+      "description": "Современный человек Чэн Янь перерождается в четвёртом принце Королевства Грейкасл Роланде. Спасая от казни ведьму Анну, он узнаёт, что в этом мире существует магия. Понимая, что магия способна заменить современные технологии, Роланд разрабатывает план «великого развития магической индустрии» и начинает набирать ведьм в Пограничном городе.\n\nОн внедряет современные бизнес-идеи, налаживает производство огнестрельного оружия и завоёвывает поддержку населения. По мере роста числа ведьм магическая промышленность развивается, а Роланд сталкивается с противостоянием великих родов и других претендентов на трон. Ему предстоит не только подчинить западные территории и всё королевство, но и раскрыть секреты расы дьяволов и Империи ведьм.",
+      "poster": {
+        "fullsize": "//static.yani.tv/posters/full/1636885510.jpg",
+        "big": "//static.yani.tv/posters/big/1636885510.webp",
+        "small": "//static.yani.tv/posters/small/1636885510.webp",
+        "medium": "//static.yani.tv/posters/medium/1636885510.webp",
+        "huge": "//static.yani.tv/posters/huge/1636885510.avif",
+        "mega": "//static.yani.tv/posters/mega/1636885510.avif"
+      },
+      "title": "Освободите эту ведьму",
+      "anime_url": "fangkai-nage-nuwu",
+      "anime_id": 24920,
+      "created_at": 0,
+      "rating": {
+        "average": 9.29147862984605,
+        "counters": 3767,
+        "kp_rating": 0,
+        "imdb_rating": 0,
+        "anidub_rating": 0,
+        "myanimelist_rating": 8.17,
+        "shikimori_rating": 8.38705170004658
+      },
+      "genres": [
+        {
+          "title": "Романтика",
+          "url": "/catalog/category/romantika",
+          "id": 33,
+          "alias": "romantika"
+        },
+        {
+          "title": "Фэнтези",
+          "url": "/catalog/category/fentezi",
+          "id": 42,
+          "alias": "fentezi"
+        },
+        {
+          "title": "Экшен",
+          "url": "/catalog/category/ekshen",
+          "id": 63,
+          "alias": "ekshen"
+        },
+        {
+          "title": "Не японское",
+          "url": "/catalog/category/ne-yaponskoe",
+          "id": 101,
+          "alias": "ne-yaponskoe"
+        },
+        {
+          "title": "Исэкай",
+          "url": "/catalog/category/isekai",
+          "id": 106,
+          "alias": "isekai"
+        }
+      ],
+      "year": 2026,
+      "min_age": {
+        "value": 3,
+        "title_long": "PG-13 (от 13 лет)",
+        "title": "PG-13"
+      },
+      "views": 1957415,
+      "season": 1,
+      "anime_status": {
+        "value": 0,
+        "title": "вышел",
+        "alias": "released",
+        "class": ""
+      },
+      "type": {
+        "name": "ONA",
+        "value": 7,
+        "shortname": "ONA",
+        "alias": "ona"
+      },
+      "remote_ids": {
+        "worldart_id": 100710,
+        "shikimori_id": 62927,
+        "anidub_id": 0,
+        "anilibria_alias": "",
+        "myanimelist_id": 62927,
+        "kp_id": 14730857,
+        "imdb_id": "tt40370555",
+        "worldart_type": "cinema",
+        "sr_id": 0
+      },
+      "top": {
+        "category": 2,
+        "global": 3
+      },
+      "blocked_in": [
+        "IN"
+      ]
+    }
+  ]
+}
