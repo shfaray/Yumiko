@@ -1,0 +1,15 @@
+{
+  "name": "yumiko-offline-downloads-research",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Прототип офлайн-загрузки HLS для ресёрч-тикета #4. Не часть приложения.",
+  "scripts": {
+    "download": "node hls-download.mjs",
+    "playback": "node probe-playback.mjs"
+  },
+  "devDependencies": {
+    "mux.js": "^7.1.0",
+    "playwright-core": "^1.56.0"
+  }
+}
