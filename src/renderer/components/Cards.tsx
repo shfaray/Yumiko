@@ -15,7 +15,7 @@ export function TitleCard({
     <button
       type="button"
       onClick={() => onOpen(title.id)}
-      className={`group flex flex-col gap-2 text-left ${wide ? 'w-full' : 'w-[150px] shrink-0'}`}
+      className={`group flex flex-col gap-2 text-left ${wide ? 'w-full' : 'cinema-shelf-card'}`}
     >
       <div className="relative overflow-hidden rounded-lg border border-zinc-800">
         <PosterImage
@@ -30,7 +30,7 @@ export function TitleCard({
         ) : null}
       </div>
       <div className="flex flex-col gap-0.5">
-        <span className="line-clamp-2 text-xs leading-snug text-zinc-200 group-hover:text-white">{title.title}</span>
+        <span className="line-clamp-2 text-xs leading-snug text-zinc-200 group-hover:text-zinc-50">{title.title}</span>
         <span className="text-[11px] text-zinc-500">
           {[title.year, title.typeLabel].filter(Boolean).join(' · ') || '\u00a0'}
         </span>

@@ -1,28 +1,31 @@
 import { ApiError, errorMessage } from '../lib/api'
 
-export function Skeleton({ className = '' }: { className?: string }): React.JSX.Element {
-  return <div className={`animate-pulse rounded-lg bg-zinc-800/70 ${className}`} />
+export function Skeleton({ className = '', animated = true }: { className?: string; animated?: boolean }): React.JSX.Element {
+  return <div aria-hidden="true" className={`rounded-lg bg-zinc-800/70 ${animated ? 'animate-pulse' : ''} ${className}`} />
 }
 
 export function ErrorBanner({
   error,
   onRetry,
-  compact = false
+  compact = false,
+  title
 }: {
   error: unknown
   onRetry?: () => void
   compact?: boolean
+  title?: string
 }): React.JSX.Element {
   const offline = error instanceof ApiError && error.code === 'offline'
   return (
     <div
-      className={`flex items-center justify-between gap-4 rounded-xl border border-red-900/60 bg-red-950/30 ${
+      role="alert"
+      className={`flex items-center justify-between gap-4 rounded-xl border border-red-900/60 bg-red-950 ${
         compact ? 'px-4 py-2' : 'px-5 py-4'
       }`}
     >
       <div className="flex flex-col gap-0.5">
-        <span className="text-sm text-red-200">{offline ? 'Нет сети' : 'Источник недоступен'}</span>
-        <span className="text-xs text-red-300/70">{errorMessage(error)}</span>
+        <span className="text-sm text-red-200">{title ?? (offline ? 'Нет сети' : 'Источник недоступен')}</span>
+        <span className="text-xs text-red-200">{errorMessage(error)}</span>
       </div>
       {onRetry ? (
         <button
@@ -39,7 +42,7 @@ export function ErrorBanner({
 
 export function StaleBanner({ offline }: { offline: boolean }): React.JSX.Element {
   return (
-    <div className="rounded-xl border border-amber-900/50 bg-amber-950/20 px-4 py-2 text-xs text-amber-200/80">
+    <div role="status" className="rounded-xl border border-amber-900/50 bg-amber-950 px-4 py-2 text-xs text-amber-200">
       {offline ? 'Нет сети — показаны сохранённые данные.' : 'Данные могли устареть, идёт обновление.'}
     </div>
   )

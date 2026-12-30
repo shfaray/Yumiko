@@ -37,7 +37,7 @@ export function createDownloads({ db, root, source, fetch, isOnline, reveal, onC
     onChanged()
   }
   let active: { id: string; controller: AbortController; job: Promise<void>; bytesPerSecond: number | null } | undefined
-  const entry = (row: Row): DownloadEntry => ({
+  const entry = ({ updatedAt: _updatedAt, ...row }: Row): DownloadEntry => ({
     ...row,
     playerId: row.playerId ?? undefined,
     bytesPerSecond: row.state === 'running' && active?.id === row.id ? active.bytesPerSecond : null
