@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Одноразовый прототип: Cinema и Aurora на четырёх экранах, на одинаковых данных. -->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yumiko — Cinema / Aurora</title>
+  <link rel="stylesheet" href="./ui.css">
+  <script defer src="./art.js"></script>
+  <script defer src="./ui.js"></script>
+</head>
+<body>
+  <div class="stage"><div class="window" id="window"></div></div>
+  <aside class="switcher" aria-label="Управление прототипом">
+    <button data-cycle aria-label="Предыдущий вариант">←</button>
+    <strong id="variant" aria-live="polite"></strong>
+    <button data-cycle aria-label="Следующий вариант">→</button>
+    <span class="switch-divider"></span>
+    <button data-size="900" aria-pressed="false">900×600</button>
+    <button data-size="1280" aria-pressed="false">1280×800</button>
+    <button data-size="auto" aria-pressed="true">Авто</button>
+  </aside>
+</body>
+</html>
