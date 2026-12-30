@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Yumiko — прототип плеера</title>
+<style>
+  :root{--accent:#e0483c;--text:#eef1f6;--muted:#a7b0c0;--line:#2a2f3a}
+  *{box-sizing:border-box}
+  body{margin:0;background:#000;color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;height:100vh;overflow:hidden}
+  .stage{position:relative;height:100vh;background:radial-gradient(circle at 50% 35%,#26303f,#0a0c11 70%)}
+  .frame{position:absolute;inset:0;display:grid;place-items:center;color:#3c4657;font-size:120px;letter-spacing:.1em;user-select:none}
+  .top{position:absolute;top:0;left:0;right:0;padding:22px 28px;display:flex;align-items:center;gap:16px;background:linear-gradient(#000c,#0000)}
+  .back{width:36px;height:36px;border:1px solid #ffffff30;border-radius:8px;display:grid;place-items:center;color:var(--text);cursor:pointer}
+  .title b{display:block;font-size:16px}
+  .title span{color:var(--muted);font-size:12px}
+  .resume{position:absolute;top:86px;right:28px;background:#1a1f29ee;border:1px solid var(--line);border-radius:8px;padding:8px 14px;display:flex;gap:12px;align-items:center;font-size:12px}
+  .resume a{color:var(--accent);font-weight:600}
+  .center{position:absolute;inset:0;display:grid;place-items:center}
+  .bigplay{width:84px;height:84px;border-radius:50%;background:#0009;border:2px solid #fff4;display:grid;place-items:center;font-size:30px;cursor:pointer;backdrop-filter:blur(4px)}
+  .skip{position:absolute;right:28px;bottom:120px;background:#0d0f14e6;border:1px solid #ffffff2e;color:var(--text);border-radius:8px;padding:10px 16px;cursor:pointer;font:inherit;font-weight:600}
+  .bottom{position:absolute;left:0;right:0;bottom:0;padding:40px 28px 20px;background:linear-gradient(#0000,#000d)}
+  .track{position:relative;height:5px;border-radius:3px;background:#ffffff2b;margin-bottom:12px;cursor:pointer}
+  .buf{position:absolute;left:0;top:0;bottom:0;width:63%;background:#ffffff3d;border-radius:3px}
+  .played{position:absolute;left:0;top:0;bottom:0;width:47%;background:var(--accent);border-radius:3px}
+  .knob{position:absolute;left:47%;top:50%;width:13px;height:13px;border-radius:50%;background:var(--accent);transform:translate(-50%,-50%)}
+  .mark{position:absolute;top:0;bottom:0;background:#ffffff55;width:2px}
+  .row{display:flex;align-items:center;gap:14px}
+  .ic{width:34px;height:34px;border:0;background:none;color:var(--text);font-size:17px;cursor:pointer;border-radius:6px;display:grid;place-items:center}
+  .ic:hover{background:#ffffff1a}
+  .time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:100px}
+  .spacer{flex:1}
+  .pill{border:1px solid #ffffff2b;background:#ffffff0f;color:var(--text);border-radius:7px;padding:6px 11px;font:inherit;font-size:12px;cursor:pointer;display:flex;gap:6px;align-items:center}
+  .pill:hover{background:#ffffff1f}
+  .pop{position:absolute;bottom:52px;right:28px;width:220px;background:#12161dee;border:1px solid var(--line);border-radius:10px;padding:10px;backdrop-filter:blur(8px)}
+  .pop h4{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .opt{padding:7px 10px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;font-size:13px}
+  .opt:hover{background:#ffffff12}
+  .opt.on{background:#e0483c22;color:#fff}
+  .opt small{color:var(--muted)}
+  .next{position:absolute;right:28px;bottom:120px;width:340px;background:#12161df2;border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px}
+  .next b{font-size:14px}
+  .next .bar{height:4px;background:#2a2f3a;border-radius:2px;overflow:hidden}
+  .next .bar i{display:block;height:100%;width:0;background:var(--accent);animation:fill 10s linear forwards}
+  @keyframes fill{to{width:100%}}
+  .next .acts{display:flex;gap:8px}
+  .btn{background:var(--accent);border:0;color:#fff;border-radius:7px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500}
+  .note{position:absolute;left:28px;top:86px;font-size:12px;color:#8e97a8;max-width:280px}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="frame">YUMIKO</div>
+
+  <div class="top">
+    <div class="back">←</div>
+    <div class="title"><b>Семь рыцарей королевства Марронье</b><span>Эпизод 12 · AniLibria · Kodik</span></div>
+  </div>
+
+  <div class="resume">Возобновлено с 12:41 · <a href="#">С начала</a></div>
+  <div class="note">Прототип интерфейса плеера: контролы, пропуск заставки, следующая серия. Видео не подключено.</div>
+
+  <div class="center"><div class="bigplay">▶</div></div>
+
+  <button class="skip">Пропустить заставку</button>
+
+  <div class="next">
+    <b>Следующий эпизод через 10 секунд</b>
+    <div class="bar"><i></i></div>
+    <div class="acts"><button class="btn">Смотреть сейчас</button><button class="btn ghost">Отмена</button></div>
+  </div>
+
+  <div class="bottom">
+    <div class="track">
+      <div class="buf"></div><div class="played"></div>
+      <div class="mark" style="left:4%"></div><div class="mark" style="left:12%"></div>
+      <div class="knob"></div>
+    </div>
+    <div class="row">
+      <button class="ic">▶</button>
+      <button class="ic">⏮</button>
+      <button class="ic">⏭</button>
+      <button class="ic">🔊</button>
+      <div class="time">12:41 / 24:00</div>
+      <div class="spacer"></div>
+      <button class="pill">720p ▾</button>
+      <button class="pill">1× ▾</button>
+      <button class="pill">Субтитры ▾</button>
+      <button class="pill">Озвучка ▾</button>
+      <button class="ic">⧉</button>
+      <button class="ic">⛶</button>
+    </div>
+  </div>
+
+  <div class="pop">
+    <h4>Качество</h4>
+    <div class="opt on">720p <small>выбрано</small></div>
+    <div class="opt">1080p <small>~842 МБ/ч</small></div>
+    <div class="opt">480p</div>
+    <div class="opt">Авто</div>
+  </div>
+</div>
+</body>
+</html>
