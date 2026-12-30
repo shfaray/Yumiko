@@ -35,6 +35,7 @@ const api: YumikoApi = {
   },
   stream: {
     resolve: (args) => ipcRenderer.invoke(IPC_CHANNELS.streamResolve, args),
+    dubQuality: (args) => ipcRenderer.invoke(IPC_CHANNELS.streamDubQuality, args),
     close: () => ipcRenderer.invoke(IPC_CHANNELS.streamClose)
   },
   events: {

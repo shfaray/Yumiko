@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { LibraryStatus, TitleDetails, TitleEpisodes } from '../../shared/domain'
+import type { DubQuality, LibraryStatus, TitleDetails, TitleEpisodes } from '../../shared/domain'
 import { useLibraryMutation } from '../components/ContinueWatching'
 import { PosterImage } from '../components/PosterImage'
 import { ErrorBanner, Skeleton, StaleBanner } from '../components/Status'
 import { apiCall } from '../lib/api'
+import { dubQualityLabel, useDubQualities } from '../lib/dub-quality'
 import { formatDuration, formatViews, plural } from '../lib/format'
 import { LIBRARY_STATUS_LABELS, LIBRARY_STATUS_ORDER } from '../lib/labels'
 
@@ -36,6 +37,11 @@ export function TitlePage({ id, onBack, onOpenTitle, onGenre, onPlay }: TitlePag
   const libraryMutation = useLibraryMutation()
   const libraryStatus = library.data?.find((entry) => entry.titleId === id)?.status ?? null
   const resume = continueQuery.data?.find((entry) => entry.titleId === id)
+  const episodesData = episodes.data?.data
+  const dubQualities = useDubQualities(id, resume?.episodeNumber, episodesData, {
+    warmup: !episodes.data?.offline,
+    useFirstEpisode: true
+  })
 
   if (title.isPending) {
     return <TitleSkeleton onBack={onBack} />
@@ -87,6 +93,7 @@ export function TitlePage({ id, onBack, onOpenTitle, onGenre, onPlay }: TitlePag
 
       <EpisodeSection
         episodes={episodes.data?.data}
+        dubQualities={dubQualities}
         loading={episodes.isPending}
         error={episodes.error}
         onRetry={() => void episodes.refetch()}
@@ -321,6 +328,7 @@ function Chip({ children, accent = false }: { children: React.ReactNode; accent?
 
 function EpisodeSection({
   episodes,
+  dubQualities,
   loading,
   error,
   onRetry,
@@ -328,6 +336,7 @@ function EpisodeSection({
   onPlay
 }: {
   episodes: TitleEpisodes | undefined
+  dubQualities: ReadonlyMap<string, DubQuality>
   loading: boolean
   error: unknown
   onRetry: () => void
@@ -394,7 +403,7 @@ function EpisodeSection({
                     : 'border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                 }`}
               >
-                {entry.name}
+                {entry.name} · {dubQualityLabel(dubQualities.get(entry.name))}
               </button>
             ))}
           </div>

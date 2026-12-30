@@ -347,3 +347,21 @@ export const streamResolveArgsSchema = z
 
 export type StreamResolveArgs = z.infer<typeof streamResolveArgsSchema>
 
+export const dubQualityArgsSchema = streamResolveArgsSchema.pick({ titleId: true, episodeNumber: true }).extend({
+  dub: z.string().min(1).max(200),
+  cachedOnly: z.boolean().optional()
+})
+
+export const dubQualitySchema = streamQualitySchema.pick({ height: true, declared: true }).extend({
+  height: z.number().int().positive()
+})
+
+export const dubQualityProbeSchema = z.union([
+  z.object({ status: z.literal('found'), quality: dubQualitySchema }),
+  z.object({ status: z.enum(['unavailable', 'busy', 'offline']) })
+])
+
+export type DubQualityArgs = z.infer<typeof dubQualityArgsSchema>
+export type DubQuality = z.infer<typeof dubQualitySchema>
+export type DubQualityProbe = z.infer<typeof dubQualityProbeSchema>
+

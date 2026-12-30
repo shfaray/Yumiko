@@ -6,6 +6,8 @@ import {
   catalogPageSchema,
   catalogQuerySchema,
   continueEntrySchema,
+  dubQualityArgsSchema,
+  dubQualityProbeSchema,
   genresDataSchema,
   historyEntrySchema,
   homeDataSchema,
@@ -21,6 +23,8 @@ import {
   type CacheUpdatedEvent,
   type CatalogPage,
   type ContinueEntry,
+  type DubQualityArgs,
+  type DubQualityProbe,
   type GenresData,
   type HistoryEntry,
   type HomeData,
@@ -112,6 +116,10 @@ export const ipcContract = {
     args: z.tuple([streamResolveArgsSchema]),
     result: resolvedStreamSchema
   },
+  [IPC_CHANNELS.streamDubQuality]: {
+    args: z.tuple([dubQualityArgsSchema]),
+    result: dubQualityProbeSchema
+  },
   [IPC_CHANNELS.streamClose]: {
     args: z.tuple([]),
     result: z.boolean()
@@ -157,6 +165,7 @@ export interface YumikoApi {
   }
   stream: {
     resolve: (args: StreamResolveArgs) => Promise<IpcResult<ResolvedStream>>
+    dubQuality: (args: DubQualityArgs) => Promise<IpcResult<DubQualityProbe>>
     close: () => Promise<IpcResult<boolean>>
   }
   events: {

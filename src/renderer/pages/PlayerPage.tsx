@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Hls from 'hls.js'
-import type { ResolvedStream, StreamQuality, TitleEpisodes } from '../../shared/domain'
+import type { DubQuality, ResolvedStream, StreamQuality, TitleEpisodes } from '../../shared/domain'
 import type { Settings } from '../../shared/settings'
 import { apiCall, errorMessage } from '../lib/api'
+import { dubQualityLabel, useDubQualities } from '../lib/dub-quality'
 import { formatDuration } from '../lib/format'
 
 interface PlayerPageProps {
@@ -29,6 +30,16 @@ function readNumber(key: string, fallback: number): number {
 
 function qualityLabel(quality: StreamQuality): string {
   return quality.declared ? `≈${quality.label}` : quality.label
+}
+
+function highestQualityLabel(qualities: StreamQuality[]): string {
+  let best: StreamQuality | undefined
+  for (const quality of qualities) {
+    if ((quality.height ?? 0) > (best?.height ?? 0)) {
+      best = quality
+    }
+  }
+  return best?.height ? dubQualityLabel({ height: best.height, declared: best.declared }) : '—'
 }
 
 export function PlayerPage({
@@ -85,6 +96,7 @@ export function PlayerPage({
 
   const details = titleQuery.data?.data
   const episodes = episodesQuery.data?.data
+  const dubQualities = useDubQualities(titleId, episodeNumber, episodes)
   const resumeAt = progressQuery.data && !progressQuery.data.completed ? progressQuery.data.positionSeconds : 0
   const currentEpisode = useMemo(
     () => findEpisode(episodes, stream?.ok ? stream.dub : dub, stream?.ok ? stream.playerId : playerId, episodeNumber),
@@ -566,6 +578,7 @@ export function PlayerPage({
       {!resolving && stream && !stream.ok ? (
         <NoStreamScreen
           dubs={dubs.map((entry) => entry.name)}
+          dubQualities={dubQualities}
           tried={stream.tried}
           onRetry={() => void resolveStream()}
           onPick={(name) => {
@@ -831,7 +844,9 @@ export function PlayerPage({
                             onPlay(episodeNumber, entry.name, undefined)
                           }}
                         >
-                          {entry.name}
+                          {entry.name} · {entry.name === stream.dub
+                            ? highestQualityLabel(stream.qualities)
+                            : dubQualityLabel(dubQualities.get(entry.name))}
                         </MenuOption>
                       ))}
                     </MenuPanel>
@@ -1027,12 +1042,14 @@ function StatusScreen({
 
 function NoStreamScreen({
   dubs,
+  dubQualities,
   tried,
   onRetry,
   onPick,
   onBack
 }: {
   dubs: string[]
+  dubQualities: ReadonlyMap<string, DubQuality>
   tried: { player: string; reason: string }[]
   onRetry: () => void
   onPick: (dub: string) => void
@@ -1060,7 +1077,7 @@ function NoStreamScreen({
               onClick={() => onPick(dub)}
               className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:border-zinc-500 hover:text-white"
             >
-              {dub}
+              {dub} · {dubQualityLabel(dubQualities.get(dub))}
             </button>
           ))}
         </div>

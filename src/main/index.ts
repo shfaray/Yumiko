@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, Menu, net, session, shell } from 'electron'
 import { openDatabase, type DatabaseHandle } from './db'
 import { createHistoryRepository } from './db/history'
 import { createLibraryRepository } from './db/library'
@@ -135,7 +135,7 @@ void app.whenReady().then(() => {
       fetchBinary
     })
 
-    const stream = createStreamService({ episodes: source.episodes, fetch: electronStreamFetch })
+    const stream = createStreamService({ episodes: source.episodes, fetch: electronStreamFetch, isOnline: () => net.isOnline() })
     streamService = stream
 
     registerPosterProtocol(posterCache)

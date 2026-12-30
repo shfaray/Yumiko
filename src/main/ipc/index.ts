@@ -69,6 +69,7 @@ export function registerIpcHandlers({ settings, source, progress, library, histo
   )
 
   handle(IPC_CHANNELS.streamResolve, ipcContract[IPC_CHANNELS.streamResolve], (args) => stream.resolve(args))
+  handle(IPC_CHANNELS.streamDubQuality, ipcContract[IPC_CHANNELS.streamDubQuality], (args) => stream.dubQuality(args))
   handle(IPC_CHANNELS.streamClose, ipcContract[IPC_CHANNELS.streamClose], () => stream.close())
 }
 

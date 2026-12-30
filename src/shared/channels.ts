@@ -18,6 +18,7 @@ export const IPC_CHANNELS = {
   historyList: 'history.list',
   historyRemove: 'history.remove',
   streamResolve: 'stream.resolve',
+  streamDubQuality: 'stream.dubQuality',
   streamClose: 'stream.close'
 } as const
 

@@ -13,6 +13,7 @@ export interface StreamRequestInit {
   headers?: Record<string, string>
   body?: string
   redirect?: 'follow' | 'error' | 'manual'
+  signal?: AbortSignal
 }
 
 export type StreamFetch = (url: string, init?: StreamRequestInit) => Promise<StreamResponse>
