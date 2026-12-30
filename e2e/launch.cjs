@@ -9,17 +9,33 @@ const video = fixture('videos').response.find((item) => item.data.player_id === 
 const feed = fixture('feed')
 const media = 'https://media.example.test'
 const originalFetch = net.fetch.bind(net)
+const perf = process.env.YUMIKO_PERF === '1'
+const catalog = perf ? Array.from({ length: 500 }, (_, index) => ({
+  ...title,
+  anime_id: title.anime_id + index,
+  title: `Замер тайтла ${String(index + 1).padStart(3, '0')}`,
+  poster: Object.fromEntries(Object.keys(title.poster).map((size) => [size, `//static.yani.tv/perf/${index}.jpg`]))
+})) : [title]
 
 app.setPath('userData', process.env.YUMIKO_SMOKE_PROFILE)
 net.fetch = async (input, init) => {
   const url = new URL(input)
   if (url.hostname === 'api.yani.tv') {
     if (url.pathname === '/feed') return Response.json(feed)
-    if (url.pathname === '/anime') return Response.json({ response: [title] })
+    if (url.pathname === '/anime') {
+      const offset = Number(url.searchParams.get('offset') ?? 0)
+      const limit = Number(url.searchParams.get('limit') ?? catalog.length)
+      return Response.json({ response: catalog.slice(offset, offset + limit) })
+    }
     if (url.pathname === '/anime/genres') return Response.json(fixture('genres'))
     if (url.pathname === '/anime/counts/types') return Response.json(fixture('types'))
-    if (url.pathname === `/anime/${title.anime_id}`) return Response.json({ response: title })
+    if (url.pathname === `/anime/${title.anime_id}`) return Response.json({ response: perf ? catalog[0] : title })
     if (url.pathname.endsWith('/videos')) return Response.json({ response: [{ ...video, duration: 20, skips: {} }] })
+  }
+  if (perf && url.hostname === 'static.yani.tv' && /^\/perf\/\d+\.jpg$/.test(url.pathname)) {
+    return new Response(readFileSync(join(process.env.YUMIKO_SMOKE_MEDIA, 'poster.jpg')), {
+      headers: { 'content-type': 'image/jpeg' }
+    })
   }
   if (url.hostname === 'plapi.cdnvideohub.com') {
     if (url.pathname.endsWith('/playlist')) {
