@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { HomeData } from '../../shared/domain'
 import { EpisodeCard, OngoingCard, SectionRow, TitleCard } from '../components/Cards'
+import { ContinueWatching } from '../components/ContinueWatching'
 import { ErrorBanner, Skeleton, StaleBanner } from '../components/Status'
 import { apiCall } from '../lib/api'
 import { posterUrl } from '../lib/poster'
@@ -42,6 +43,8 @@ export function HomePage({ onOpenTitle }: HomePageProps): React.JSX.Element {
     <div className="flex flex-col gap-7 overflow-y-auto px-8 py-7">
       {home.data.stale || home.data.offline ? <StaleBanner offline={home.data.offline} /> : null}
       <Hero home={distance} onOpenTitle={onOpenTitle} />
+
+      <ContinueWatching onOpenTitle={onOpenTitle} />
 
       {distance.newTitles.length > 0 ? (
         <SectionRow title="Новинки">

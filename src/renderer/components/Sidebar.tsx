@@ -43,7 +43,7 @@ export function Sidebar({ active, onNavigate }: SidebarProps): React.JSX.Element
         })}
       </nav>
 
-      <div className="mt-auto px-5 py-4 text-xs text-zinc-600">MVP · этап 2</div>
+      <div className="mt-auto px-5 py-4 text-xs text-zinc-600">MVP · этап 3</div>
     </aside>
   )
 }

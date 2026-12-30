@@ -3,8 +3,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { Settings, SettingsPatch } from '../shared/settings'
 import { Sidebar, type PageId } from './components/Sidebar'
 import { CatalogPage } from './pages/CatalogPage'
+import { HistoryPage } from './pages/HistoryPage'
 import { HomePage } from './pages/HomePage'
-import { DownloadsPage, HistoryPage, LibraryPage } from './pages/SimplePages'
+import { LibraryPage } from './pages/LibraryPage'
+import { DownloadsPage } from './pages/SimplePages'
 import { SettingsPage } from './pages/SettingsPage'
 import { TitlePage } from './pages/TitlePage'
 
@@ -114,8 +116,8 @@ export function App(): React.JSX.Element {
             onGenre={(genreId) => setRoute({ name: 'catalog', genreId })}
           />
         ) : null}
-        {route.name === 'library' ? <LibraryPage /> : null}
-        {route.name === 'history' ? <HistoryPage /> : null}
+        {route.name === 'library' ? <LibraryPage onOpenTitle={openTitle} /> : null}
+        {route.name === 'history' ? <HistoryPage onOpenTitle={openTitle} /> : null}
         {route.name === 'downloads' ? <DownloadsPage /> : null}
         {route.name === 'settings' ? <SettingsPage settings={settings} onPatch={patchSettings} /> : null}
       </main>

@@ -207,3 +207,71 @@ export const cacheUpdatedEventSchema = z.object({
 })
 
 export type CacheUpdatedEvent = z.infer<typeof cacheUpdatedEventSchema>
+
+/** Завершённость эпизода — доля длительности, после которой он считается просмотренным. */
+export const COMPLETION_THRESHOLD = 0.85
+
+export const libraryStatusSchema = z.enum(['watching', 'planned', 'completed', 'on_hold', 'dropped'])
+
+export type LibraryStatus = z.infer<typeof libraryStatusSchema>
+
+export const LIBRARY_STATUSES = libraryStatusSchema.options
+
+export const progressEntrySchema = z.object({
+  titleId: z.number().int(),
+  episodeNumber: z.number(),
+  positionSeconds: z.number(),
+  durationSeconds: z.number(),
+  completed: z.boolean(),
+  lastDub: z.string().nullable(),
+  lastPlayerId: z.number().int().nullable(),
+  updatedAt: z.number().int()
+})
+
+export type ProgressEntry = z.infer<typeof progressEntrySchema>
+
+export const progressSaveArgsSchema = z
+  .object({
+    titleId: z.number().int().positive(),
+    episodeNumber: z.number().positive(),
+    positionSeconds: z.number().min(0),
+    durationSeconds: z.number().min(0),
+    dub: z.string().max(200).optional(),
+    playerId: z.number().int().optional()
+  })
+  .strict()
+
+export type ProgressSaveArgs = z.infer<typeof progressSaveArgsSchema>
+
+export const libraryEntrySchema = z.object({
+  titleId: z.number().int(),
+  status: libraryStatusSchema,
+  createdAt: z.number().int(),
+  updatedAt: z.number().int(),
+  title: titleSummarySchema
+})
+
+export type LibraryEntry = z.infer<typeof libraryEntrySchema>
+
+export const historyEntrySchema = z.object({
+  titleId: z.number().int(),
+  episodeNumber: z.number(),
+  positionSeconds: z.number(),
+  watchedAt: z.number().int(),
+  title: titleSummarySchema
+})
+
+export type HistoryEntry = z.infer<typeof historyEntrySchema>
+
+export const continueEntrySchema = z.object({
+  titleId: z.number().int(),
+  episodeNumber: z.number(),
+  positionSeconds: z.number(),
+  durationSeconds: z.number(),
+  updatedAt: z.number().int(),
+  lastDub: z.string().nullable(),
+  title: titleSummarySchema
+})
+
+export type ContinueEntry = z.infer<typeof continueEntrySchema>
+

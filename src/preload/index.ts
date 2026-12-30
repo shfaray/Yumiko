@@ -18,6 +18,21 @@ const api: YumikoApi = {
     get: (id: number) => ipcRenderer.invoke(IPC_CHANNELS.titleGet, { id }),
     episodes: (id: number) => ipcRenderer.invoke(IPC_CHANNELS.titleEpisodes, { id })
   },
+  progress: {
+    save: (args) => ipcRenderer.invoke(IPC_CHANNELS.progressSave, args),
+    get: (titleId: number, episodeNumber: number) =>
+      ipcRenderer.invoke(IPC_CHANNELS.progressGet, { titleId, episodeNumber }),
+    continueWatching: () => ipcRenderer.invoke(IPC_CHANNELS.progressContinue)
+  },
+  library: {
+    list: (status) => ipcRenderer.invoke(IPC_CHANNELS.libraryList, { status }),
+    setStatus: (titleId: number, status) => ipcRenderer.invoke(IPC_CHANNELS.librarySetStatus, { titleId, status })
+  },
+  history: {
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.historyList),
+    remove: (titleId: number, episodeNumber: number) =>
+      ipcRenderer.invoke(IPC_CHANNELS.historyRemove, { titleId, episodeNumber })
+  },
   events: {
     onCacheUpdated: (listener) => {
       const handler = (_event: unknown, payload: CacheUpdatedEvent): void => listener(payload)

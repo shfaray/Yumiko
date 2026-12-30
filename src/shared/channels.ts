@@ -9,7 +9,14 @@ export const IPC_CHANNELS = {
   catalogSearch: 'catalog.search',
   catalogGenres: 'catalog.genres',
   titleGet: 'title.get',
-  titleEpisodes: 'title.episodes'
+  titleEpisodes: 'title.episodes',
+  progressSave: 'progress.save',
+  progressGet: 'progress.get',
+  progressContinue: 'progress.continueWatching',
+  libraryList: 'library.list',
+  librarySetStatus: 'library.setStatus',
+  historyList: 'history.list',
+  historyRemove: 'history.remove'
 } as const
 
 export const IPC_EVENTS = {

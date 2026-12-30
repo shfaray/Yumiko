@@ -5,15 +5,27 @@ import {
   cachedSchema,
   catalogPageSchema,
   catalogQuerySchema,
+  continueEntrySchema,
   genresDataSchema,
+  historyEntrySchema,
   homeDataSchema,
+  libraryEntrySchema,
+  libraryStatusSchema,
+  progressEntrySchema,
+  progressSaveArgsSchema,
   titleDetailsSchema,
   titleEpisodesSchema,
   type Cached,
   type CacheUpdatedEvent,
   type CatalogPage,
+  type ContinueEntry,
   type GenresData,
+  type HistoryEntry,
   type HomeData,
+  type LibraryEntry,
+  type LibraryStatus,
+  type ProgressEntry,
+  type ProgressSaveArgs,
   type TitleDetails,
   type TitleEpisodes
 } from './domain'
@@ -24,6 +36,7 @@ import { settingsPatchSchema, settingsSchema } from './settings'
 export const IPC_SCHEMA_VERSION = 1
 
 const titleArgs = z.tuple([z.object({ id: z.number().int().positive() })])
+const episodeArgs = z.tuple([z.object({ titleId: z.number().int().positive(), episodeNumber: z.number().positive() })])
 
 /**
  * Контракт IPC: аргументы и результат каждой доменной команды.
@@ -57,6 +70,39 @@ export const ipcContract = {
   [IPC_CHANNELS.titleEpisodes]: {
     args: titleArgs,
     result: cachedSchema(titleEpisodesSchema)
+  },
+  [IPC_CHANNELS.progressSave]: {
+    args: z.tuple([progressSaveArgsSchema]),
+    result: progressEntrySchema
+  },
+  [IPC_CHANNELS.progressGet]: {
+    args: episodeArgs,
+    result: progressEntrySchema.nullable()
+  },
+  [IPC_CHANNELS.progressContinue]: {
+    args: z.tuple([]),
+    result: z.array(continueEntrySchema)
+  },
+  [IPC_CHANNELS.libraryList]: {
+    args: z.tuple([z.object({ status: libraryStatusSchema.optional() }).strict()]),
+    result: z.array(libraryEntrySchema)
+  },
+  [IPC_CHANNELS.librarySetStatus]: {
+    args: z.tuple([
+      z.object({
+        titleId: z.number().int().positive(),
+        status: libraryStatusSchema.nullable()
+      })
+    ]),
+    result: libraryEntrySchema.nullable()
+  },
+  [IPC_CHANNELS.historyList]: {
+    args: z.tuple([]),
+    result: z.array(historyEntrySchema)
+  },
+  [IPC_CHANNELS.historyRemove]: {
+    args: episodeArgs,
+    result: z.boolean()
   }
 } as const
 
@@ -83,6 +129,19 @@ export interface YumikoApi {
   title: {
     get: (id: number) => Promise<CachedResult<TitleDetails>>
     episodes: (id: number) => Promise<CachedResult<TitleEpisodes>>
+  }
+  progress: {
+    save: (args: ProgressSaveArgs) => Promise<IpcResult<ProgressEntry>>
+    get: (titleId: number, episodeNumber: number) => Promise<IpcResult<ProgressEntry | null>>
+    continueWatching: () => Promise<IpcResult<ContinueEntry[]>>
+  }
+  library: {
+    list: (status?: LibraryStatus) => Promise<IpcResult<LibraryEntry[]>>
+    setStatus: (titleId: number, status: LibraryStatus | null) => Promise<IpcResult<LibraryEntry | null>>
+  }
+  history: {
+    list: () => Promise<IpcResult<HistoryEntry[]>>
+    remove: (titleId: number, episodeNumber: number) => Promise<IpcResult<boolean>>
   }
   events: {
     onCacheUpdated: (listener: (event: CacheUpdatedEvent) => void) => () => void

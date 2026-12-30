@@ -2,6 +2,9 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron'
 import { openDatabase, type DatabaseHandle } from './db'
+import { createHistoryRepository } from './db/history'
+import { createLibraryRepository } from './db/library'
+import { createProgressRepository } from './db/progress'
 import { registerIpcHandlers, broadcastCacheUpdated } from './ipc'
 import { createSettingsStore } from './settings'
 import { createJsonCache } from './source/cache'
@@ -113,6 +116,9 @@ void app.whenReady().then(() => {
 
     const cache = createJsonCache(database.db)
     const titles = createTitlesRepository(database.db)
+    const library = createLibraryRepository(database.db)
+    const progress = createProgressRepository(database.db, { onEpisodeStarted: library.markWatchingIfPresent })
+    const history = createHistoryRepository(database.db)
     const source = createSourceClient({
       cache,
       fetchJson,
@@ -130,7 +136,7 @@ void app.whenReady().then(() => {
     cache.purgeExpired(Math.floor(Date.now() / 1000))
     setInterval(() => cache.purgeExpired(Math.floor(Date.now() / 1000)), 60 * 60 * 1000).unref()
 
-    registerIpcHandlers({ settings, source })
+    registerIpcHandlers({ settings, source, progress, library, history })
   } catch (error) {
     dialog.showErrorBox('Yumiko не запустилась', error instanceof Error ? error.message : String(error))
     app.quit()

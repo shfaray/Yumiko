@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { TitleDetails, TitleEpisodes } from '../../shared/domain'
+import type { LibraryStatus, TitleDetails, TitleEpisodes } from '../../shared/domain'
+import { useLibraryMutation } from '../components/ContinueWatching'
 import { PosterImage } from '../components/PosterImage'
 import { ErrorBanner, Skeleton, StaleBanner } from '../components/Status'
 import { apiCall } from '../lib/api'
 import { formatDuration, formatViews, plural } from '../lib/format'
+import { LIBRARY_STATUS_LABELS, LIBRARY_STATUS_ORDER } from '../lib/labels'
 
 interface TitlePageProps {
   id: number
@@ -22,6 +24,12 @@ export function TitlePage({ id, onBack, onOpenTitle, onGenre }: TitlePageProps):
     queryKey: ['episodes', id],
     queryFn: () => apiCall(window.yumiko.title.episodes(id))
   })
+  const library = useQuery({
+    queryKey: ['library'],
+    queryFn: () => apiCall(window.yumiko.library.list())
+  })
+  const libraryMutation = useLibraryMutation()
+  const libraryStatus = library.data?.find((entry) => entry.titleId === id)?.status ?? null
 
   if (title.isPending) {
     return <TitleSkeleton onBack={onBack} />
@@ -47,7 +55,13 @@ export function TitlePage({ id, onBack, onOpenTitle, onGenre }: TitlePageProps):
 
       {title.data.stale || title.data.offline ? <StaleBanner offline={title.data.offline} /> : null}
 
-      <TitleHead details={details} onGenre={onGenre} />
+      <TitleHead
+        details={details}
+        onGenre={onGenre}
+        libraryStatus={libraryStatus}
+        libraryBusy={libraryMutation.isPending}
+        onSetLibraryStatus={(status) => libraryMutation.mutate({ titleId: id, status })}
+      />
 
       <EpisodeSection episodes={episodes.data?.data} loading={episodes.isPending} error={episodes.error} onRetry={() => void episodes.refetch()} episodeCount={details.episodes.count} />
 
@@ -90,7 +104,19 @@ function BackButton({ onBack }: { onBack: () => void }): React.JSX.Element {
   )
 }
 
-function TitleHead({ details, onGenre }: { details: TitleDetails; onGenre: (id: number) => void }): React.JSX.Element {
+function TitleHead({
+  details,
+  onGenre,
+  libraryStatus,
+  libraryBusy,
+  onSetLibraryStatus
+}: {
+  details: TitleDetails
+  onGenre: (id: number) => void
+  libraryStatus: LibraryStatus | null
+  libraryBusy: boolean
+  onSetLibraryStatus: (status: LibraryStatus | null) => void
+}): React.JSX.Element {
   const englishTitle = details.otherTitles.find((entry) => /^[\p{Script=Latin}\d\s:!?',.-]+$/u.test(entry))
   const totalMinutes = Math.round(details.durationSeconds / 60)
   const hours = Math.floor(totalMinutes / 60)
@@ -156,6 +182,11 @@ function TitleHead({ details, onGenre }: { details: TitleDetails; onGenre: (id: 
           >
             Смотреть
           </button>
+          <LibraryControl
+            status={libraryStatus}
+            busy={libraryBusy}
+            onChange={onSetLibraryStatus}
+          />
           <span className="text-xs text-zinc-500">Встроенный плеер появится на этапе 4</span>
         </div>
       </div>
@@ -168,6 +199,76 @@ function Stat({ label, value }: { label: string; value: string }): React.JSX.Ele
     <div className="flex flex-col">
       <span className="text-sm font-medium text-zinc-200">{value}</span>
       <span className="text-[11px] text-zinc-500">{label}</span>
+    </div>
+  )
+}
+
+function LibraryControl({
+  status,
+  busy,
+  onChange
+}: {
+  status: LibraryStatus | null
+  busy: boolean
+  onChange: (status: LibraryStatus | null) => void
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+
+  if (!open) {
+    return (
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setOpen(true)}
+          className="rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-200 transition-colors hover:bg-zinc-800 disabled:opacity-50"
+        >
+          {status ? `В библиотеке: ${LIBRARY_STATUS_LABELS[status]}` : '+ В библиотеку'}
+        </button>
+        {status ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm('Убрать тайтл из библиотеки? Прогресс и история сохранятся.')) {
+                onChange(null)
+              }
+            }}
+            className="text-xs text-zinc-500 transition-colors hover:text-red-400 disabled:opacity-50"
+          >
+            Убрать
+          </button>
+        ) : null}
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/70 p-1.5">
+      {LIBRARY_STATUS_ORDER.map((option) => (
+        <button
+          key={option}
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            onChange(option)
+            setOpen(false)
+          }}
+          className={`rounded-md px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${
+            option === status ? 'bg-red-600 text-white' : 'text-zinc-300 hover:bg-zinc-800'
+          }`}
+        >
+          {LIBRARY_STATUS_LABELS[option]}
+        </button>
+      ))}
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => setOpen(false)}
+        className="px-2 text-xs text-zinc-500 hover:text-zinc-300"
+      >
+        Отмена
+      </button>
     </div>
   )
 }

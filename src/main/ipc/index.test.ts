@@ -32,7 +32,10 @@ beforeEach(() => {
     search: vi.fn(),
     genres: vi.fn()
   } as unknown as SourceClient
-  registerIpcHandlers({ settings: createSettingsStore(join(workdir, 'settings.json')), source })
+  const progress = { save: vi.fn(), get: vi.fn(), continueWatching: vi.fn() }
+  const library = { list: vi.fn(), setStatus: vi.fn(), markWatchingIfPresent: vi.fn() }
+  const history = { list: vi.fn(), remove: vi.fn() }
+  registerIpcHandlers({ settings: createSettingsStore(join(workdir, 'settings.json')), source, progress, library, history })
 })
 
 afterEach(() => {

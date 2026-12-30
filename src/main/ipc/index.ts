@@ -5,10 +5,16 @@ import { ipcContract, type IpcResult } from '../../shared/ipc'
 import { AppFailure, toAppError } from '../errors'
 import type { SettingsStore } from '../settings'
 import type { SourceClient } from '../source/client'
+import type { HistoryRepository } from '../db/history'
+import type { LibraryRepository } from '../db/library'
+import type { ProgressRepository } from '../db/progress'
 
 export interface IpcDependencies {
   settings: SettingsStore
   source: SourceClient
+  progress: ProgressRepository
+  library: LibraryRepository
+  history: HistoryRepository
 }
 
 interface ArgsSchema<A extends readonly unknown[]> {
@@ -27,7 +33,7 @@ export function broadcastCacheUpdated(key: string): void {
  * Регистрирует доменные команды. Аргументы валидируются zod до вызова
  * домена, невалидный аргумент — `bad_request`, а не падение main.
  */
-export function registerIpcHandlers({ settings, source }: IpcDependencies): void {
+export function registerIpcHandlers({ settings, source, progress, library, history }: IpcDependencies): void {
   handle(IPC_CHANNELS.settingsGet, ipcContract[IPC_CHANNELS.settingsGet], () => settings.get())
 
   handle(IPC_CHANNELS.settingsSet, ipcContract[IPC_CHANNELS.settingsSet], (patch) => {
@@ -43,6 +49,22 @@ export function registerIpcHandlers({ settings, source }: IpcDependencies): void
   handle(IPC_CHANNELS.catalogGenres, ipcContract[IPC_CHANNELS.catalogGenres], () => source.genres())
   handle(IPC_CHANNELS.titleGet, ipcContract[IPC_CHANNELS.titleGet], ({ id }) => source.title(id))
   handle(IPC_CHANNELS.titleEpisodes, ipcContract[IPC_CHANNELS.titleEpisodes], ({ id }) => source.episodes(id))
+
+  handle(IPC_CHANNELS.progressSave, ipcContract[IPC_CHANNELS.progressSave], (args) => progress.save(args))
+  handle(IPC_CHANNELS.progressGet, ipcContract[IPC_CHANNELS.progressGet], ({ titleId, episodeNumber }) =>
+    progress.get(titleId, episodeNumber)
+  )
+  handle(IPC_CHANNELS.progressContinue, ipcContract[IPC_CHANNELS.progressContinue], () => progress.continueWatching())
+
+  handle(IPC_CHANNELS.libraryList, ipcContract[IPC_CHANNELS.libraryList], ({ status }) => library.list(status))
+  handle(IPC_CHANNELS.librarySetStatus, ipcContract[IPC_CHANNELS.librarySetStatus], ({ titleId, status }) =>
+    library.setStatus(titleId, status)
+  )
+
+  handle(IPC_CHANNELS.historyList, ipcContract[IPC_CHANNELS.historyList], () => history.list())
+  handle(IPC_CHANNELS.historyRemove, ipcContract[IPC_CHANNELS.historyRemove], ({ titleId, episodeNumber }) =>
+    history.remove(titleId, episodeNumber)
+  )
 }
 
 function handle<A extends readonly unknown[], Result extends z.ZodType>(

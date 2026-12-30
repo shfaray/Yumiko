@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 /**
  * Служебные пары ключ-значение. Нужны этапу 1 как первая миграция и место
@@ -45,3 +45,39 @@ export const posterCache = sqliteTable('poster_cache', {
   width: integer('width').notNull().default(0),
   lastUsedAt: integer('last_used_at').notNull()
 })
+
+/** Позиция просмотра: ключ — тайтл и номер эпизода (ADR-0002). */
+export const progress = sqliteTable(
+  'progress',
+  {
+    titleId: integer('title_id').notNull(),
+    episodeNumber: real('episode_number').notNull(),
+    positionSeconds: real('position_seconds').notNull().default(0),
+    durationSeconds: real('duration_seconds').notNull().default(0),
+    completed: integer('completed', { mode: 'boolean' }).notNull().default(false),
+    lastDub: text('last_dub'),
+    lastPlayerId: integer('last_player_id'),
+    updatedAt: integer('updated_at').notNull()
+  },
+  (table) => [primaryKey({ columns: [table.titleId, table.episodeNumber] })]
+)
+
+/** Запись библиотеки: ключ — тайтл, статус меняется вручную. */
+export const libraryEntries = sqliteTable('library_entries', {
+  titleId: integer('title_id').primaryKey(),
+  status: text('status').notNull(),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull()
+})
+
+/** История просмотра: одна строка на эпизод, повторный просмотр обновляет её. */
+export const watchHistory = sqliteTable(
+  'watch_history',
+  {
+    titleId: integer('title_id').notNull(),
+    episodeNumber: real('episode_number').notNull(),
+    positionSeconds: real('position_seconds').notNull().default(0),
+    watchedAt: integer('watched_at').notNull()
+  },
+  (table) => [primaryKey({ columns: [table.titleId, table.episodeNumber] })]
+)
