@@ -8,12 +8,14 @@ import { HomePage } from './pages/HomePage'
 import { LibraryPage } from './pages/LibraryPage'
 import { DownloadsPage } from './pages/SimplePages'
 import { SettingsPage } from './pages/SettingsPage'
+import { PlayerPage } from './pages/PlayerPage'
 import { TitlePage } from './pages/TitlePage'
 
 type Route =
   | { name: 'home' | 'library' | 'history' | 'downloads' | 'settings' }
   | { name: 'catalog'; genreId?: number }
   | { name: 'title'; id: number; from: 'home' | 'catalog'; genreId?: number }
+  | { name: 'player'; titleId: number; episodeNumber: number; dub?: string; playerId?: number }
 
 export function App(): React.JSX.Element {
   const [route, setRoute] = useState<Route>({ name: 'home' })
@@ -83,7 +85,11 @@ export function App(): React.JSX.Element {
     })
   }
 
-  const activePage: PageId = route.name === 'title' ? 'catalog' : route.name
+  const openPlayer = (titleId: number, episodeNumber: number, dub?: string, playerId?: number): void => {
+    setRoute({ name: 'player', titleId, episodeNumber, dub, playerId })
+  }
+
+  const activePage: PageId = route.name === 'title' || route.name === 'player' ? 'catalog' : route.name
 
   const navigate = (page: PageId): void => {
     if (page === 'catalog') {
@@ -114,6 +120,19 @@ export function App(): React.JSX.Element {
             }
             onOpenTitle={openTitle}
             onGenre={(genreId) => setRoute({ name: 'catalog', genreId })}
+            onPlay={(episodeNumber, dub, playerId) => openPlayer(route.id, episodeNumber, dub, playerId)}
+          />
+        ) : null}
+        {route.name === 'player' ? (
+          <PlayerPage
+            key={`${route.titleId}-${route.episodeNumber}-${route.dub ?? ''}-${route.playerId ?? ''}`}
+            titleId={route.titleId}
+            episodeNumber={route.episodeNumber}
+            dub={route.dub}
+            playerId={route.playerId}
+            settings={settings}
+            onExit={() => setRoute({ name: 'title', id: route.titleId, from: 'home' })}
+            onPlay={(episodeNumber, dub, playerId) => openPlayer(route.titleId, episodeNumber, dub, playerId)}
           />
         ) : null}
         {route.name === 'library' ? <LibraryPage onOpenTitle={openTitle} /> : null}

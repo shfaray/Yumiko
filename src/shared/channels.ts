@@ -16,7 +16,9 @@ export const IPC_CHANNELS = {
   libraryList: 'library.list',
   librarySetStatus: 'library.setStatus',
   historyList: 'history.list',
-  historyRemove: 'history.remove'
+  historyRemove: 'history.remove',
+  streamResolve: 'stream.resolve',
+  streamClose: 'stream.close'
 } as const
 
 export const IPC_EVENTS = {

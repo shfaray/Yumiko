@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 /**
  * Машинные коды ошибок домена. Рендерер переводит код в текст и действие,
  * main никогда не отдаёт наружу текст внешнего API.
@@ -13,6 +15,8 @@ export const APP_ERROR_CODES = [
   'storage_failed',
   'unknown'
 ] as const
+
+export const appErrorCodeSchema = z.enum(APP_ERROR_CODES)
 
 export type AppErrorCode = (typeof APP_ERROR_CODES)[number]
 

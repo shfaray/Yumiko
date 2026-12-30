@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { appErrorCodeSchema } from './errors'
 
 /** Доменные типы, которые main отдаёт рендереру. Термины — по GLOSSARY.md. */
 
@@ -274,4 +275,75 @@ export const continueEntrySchema = z.object({
 })
 
 export type ContinueEntry = z.infer<typeof continueEntrySchema>
+
+/** Контракт `stream.resolve`: рендерер видит только непрозрачный loopback-URL. */
+export const streamQualitySchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  height: z.number().int().nullable(),
+  bandwidth: z.number().int().nullable(),
+  declared: z.boolean()
+})
+
+export const streamAudioSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  language: z.string().nullable(),
+  default: z.boolean(),
+  kind: z.enum(['muxed', 'track'])
+})
+
+export const streamSubtitleSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  language: z.string().nullable(),
+  kind: z.enum(['subtitles', 'captions']),
+  url: z.string()
+})
+
+export const streamTriedSchema = z.object({
+  playerId: z.number().int(),
+  player: z.string(),
+  reason: z.string()
+})
+
+export const resolvedStreamSchema = z.discriminatedUnion('ok', [
+  z.object({
+    ok: z.literal(true),
+    id: z.string(),
+    playerId: z.number().int(),
+    player: z.string(),
+    kind: z.literal('hls'),
+    url: z.string(),
+    urlKind: z.enum(['master', 'media']),
+    qualities: z.array(streamQualitySchema),
+    audio: z.array(streamAudioSchema),
+    subtitles: z.array(streamSubtitleSchema),
+    expiresAt: z.number().int().nullable(),
+    resolvedAt: z.number().int(),
+    durationHint: z.number().int().nullable(),
+    dub: z.string()
+  }),
+  z.object({
+    ok: z.literal(false),
+    reason: appErrorCodeSchema,
+    tried: z.array(streamTriedSchema)
+  })
+])
+
+export type StreamQuality = z.infer<typeof streamQualitySchema>
+export type StreamAudio = z.infer<typeof streamAudioSchema>
+export type StreamSubtitle = z.infer<typeof streamSubtitleSchema>
+export type ResolvedStream = z.infer<typeof resolvedStreamSchema>
+
+export const streamResolveArgsSchema = z
+  .object({
+    titleId: z.number().int().positive(),
+    episodeNumber: z.number().positive(),
+    dub: z.string().max(200).optional(),
+    playerId: z.number().int().positive().optional()
+  })
+  .strict()
+
+export type StreamResolveArgs = z.infer<typeof streamResolveArgsSchema>
 

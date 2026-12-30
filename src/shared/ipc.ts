@@ -13,6 +13,8 @@ import {
   libraryStatusSchema,
   progressEntrySchema,
   progressSaveArgsSchema,
+  resolvedStreamSchema,
+  streamResolveArgsSchema,
   titleDetailsSchema,
   titleEpisodesSchema,
   type Cached,
@@ -26,6 +28,8 @@ import {
   type LibraryStatus,
   type ProgressEntry,
   type ProgressSaveArgs,
+  type ResolvedStream,
+  type StreamResolveArgs,
   type TitleDetails,
   type TitleEpisodes
 } from './domain'
@@ -103,6 +107,14 @@ export const ipcContract = {
   [IPC_CHANNELS.historyRemove]: {
     args: episodeArgs,
     result: z.boolean()
+  },
+  [IPC_CHANNELS.streamResolve]: {
+    args: z.tuple([streamResolveArgsSchema]),
+    result: resolvedStreamSchema
+  },
+  [IPC_CHANNELS.streamClose]: {
+    args: z.tuple([]),
+    result: z.boolean()
   }
 } as const
 
@@ -142,6 +154,10 @@ export interface YumikoApi {
   history: {
     list: () => Promise<IpcResult<HistoryEntry[]>>
     remove: (titleId: number, episodeNumber: number) => Promise<IpcResult<boolean>>
+  }
+  stream: {
+    resolve: (args: StreamResolveArgs) => Promise<IpcResult<ResolvedStream>>
+    close: () => Promise<IpcResult<boolean>>
   }
   events: {
     onCacheUpdated: (listener: (event: CacheUpdatedEvent) => void) => () => void

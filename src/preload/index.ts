@@ -33,6 +33,10 @@ const api: YumikoApi = {
     remove: (titleId: number, episodeNumber: number) =>
       ipcRenderer.invoke(IPC_CHANNELS.historyRemove, { titleId, episodeNumber })
   },
+  stream: {
+    resolve: (args) => ipcRenderer.invoke(IPC_CHANNELS.streamResolve, args),
+    close: () => ipcRenderer.invoke(IPC_CHANNELS.streamClose)
+  },
   events: {
     onCacheUpdated: (listener) => {
       const handler = (_event: unknown, payload: CacheUpdatedEvent): void => listener(payload)

@@ -13,11 +13,14 @@ import { fetchBinary, fetchJson } from './source/http'
 import { createPosterCache } from './source/posters'
 import { createTitlesRepository } from './source/titles'
 import { registerPosterProtocol, registerPosterScheme } from './media/posters'
+import { electronStreamFetch } from './media/http'
+import { createStreamService, type StreamService } from './media/service'
 
 registerPosterScheme()
 
 let mainWindow: BrowserWindow | null = null
 let database: DatabaseHandle | null = null
+let streamService: StreamService | null = null
 
 app.setName('Yumiko')
 
@@ -71,7 +74,7 @@ function applyContentSecurityPolicy(): void {
       responseHeaders: {
         ...details.responseHeaders,
         'Content-Security-Policy': [
-          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: yumi-poster:; font-src 'self' data:; connect-src 'self'"
+          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: yumi-poster:; font-src 'self' data:; media-src 'self' blob: http://127.0.0.1:*; connect-src 'self' http://127.0.0.1:*"
         ]
       }
     })
@@ -132,11 +135,14 @@ void app.whenReady().then(() => {
       fetchBinary
     })
 
+    const stream = createStreamService({ episodes: source.episodes, fetch: electronStreamFetch })
+    streamService = stream
+
     registerPosterProtocol(posterCache)
     cache.purgeExpired(Math.floor(Date.now() / 1000))
     setInterval(() => cache.purgeExpired(Math.floor(Date.now() / 1000)), 60 * 60 * 1000).unref()
 
-    registerIpcHandlers({ settings, source, progress, library, history })
+    registerIpcHandlers({ settings, source, progress, library, history, stream })
   } catch (error) {
     dialog.showErrorBox('Yumiko не запустилась', error instanceof Error ? error.message : String(error))
     app.quit()
@@ -159,6 +165,8 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => {
+  void streamService?.dispose()
+  streamService = null
   database?.close()
   database = null
 })

@@ -13,9 +13,10 @@ interface TitlePageProps {
   onBack: () => void
   onOpenTitle: (id: number) => void
   onGenre: (id: number) => void
+  onPlay: (episodeNumber: number, dub?: string, playerId?: number) => void
 }
 
-export function TitlePage({ id, onBack, onOpenTitle, onGenre }: TitlePageProps): React.JSX.Element {
+export function TitlePage({ id, onBack, onOpenTitle, onGenre, onPlay }: TitlePageProps): React.JSX.Element {
   const title = useQuery({
     queryKey: ['title', id],
     queryFn: () => apiCall(window.yumiko.title.get(id))
@@ -28,8 +29,13 @@ export function TitlePage({ id, onBack, onOpenTitle, onGenre }: TitlePageProps):
     queryKey: ['library'],
     queryFn: () => apiCall(window.yumiko.library.list())
   })
+  const continueQuery = useQuery({
+    queryKey: ['continue'],
+    queryFn: () => apiCall(window.yumiko.progress.continueWatching())
+  })
   const libraryMutation = useLibraryMutation()
   const libraryStatus = library.data?.find((entry) => entry.titleId === id)?.status ?? null
+  const resume = continueQuery.data?.find((entry) => entry.titleId === id)
 
   if (title.isPending) {
     return <TitleSkeleton onBack={onBack} />
@@ -49,6 +55,15 @@ export function TitlePage({ id, onBack, onOpenTitle, onGenre }: TitlePageProps):
     return <TitleSkeleton onBack={onBack} />
   }
 
+  const firstDub = episodes.data?.data.dubs[0]
+  const firstPlayer = firstDub?.players[0]
+  const firstEpisode = firstPlayer?.episodes[0]
+  const startTarget = resume
+    ? { episodeNumber: resume.episodeNumber, dub: resume.lastDub ?? undefined, playerId: undefined }
+    : firstEpisode
+      ? { episodeNumber: Number(firstEpisode.number), dub: firstDub?.name, playerId: firstPlayer?.id }
+      : null
+
   return (
     <div className="flex flex-col gap-6 overflow-y-auto px-8 py-7">
       <BackButton onBack={onBack} />
@@ -61,9 +76,23 @@ export function TitlePage({ id, onBack, onOpenTitle, onGenre }: TitlePageProps):
         libraryStatus={libraryStatus}
         libraryBusy={libraryMutation.isPending}
         onSetLibraryStatus={(status) => libraryMutation.mutate({ titleId: id, status })}
+        canStart={startTarget !== null}
+        startLabel={resume ? 'Продолжить' : 'Смотреть'}
+        onStart={() => {
+          if (startTarget) {
+            onPlay(startTarget.episodeNumber, startTarget.dub, startTarget.playerId)
+          }
+        }}
       />
 
-      <EpisodeSection episodes={episodes.data?.data} loading={episodes.isPending} error={episodes.error} onRetry={() => void episodes.refetch()} episodeCount={details.episodes.count} />
+      <EpisodeSection
+        episodes={episodes.data?.data}
+        loading={episodes.isPending}
+        error={episodes.error}
+        onRetry={() => void episodes.refetch()}
+        episodeCount={details.episodes.count}
+        onPlay={onPlay}
+      />
 
       {details.viewingOrder.length > 1 ? (
         <section className="flex flex-col gap-3">
@@ -109,13 +138,19 @@ function TitleHead({
   onGenre,
   libraryStatus,
   libraryBusy,
-  onSetLibraryStatus
+  onSetLibraryStatus,
+  canStart,
+  startLabel,
+  onStart
 }: {
   details: TitleDetails
   onGenre: (id: number) => void
   libraryStatus: LibraryStatus | null
   libraryBusy: boolean
   onSetLibraryStatus: (status: LibraryStatus | null) => void
+  canStart: boolean
+  startLabel: string
+  onStart: () => void
 }): React.JSX.Element {
   const englishTitle = details.otherTitles.find((entry) => /^[\p{Script=Latin}\d\s:!?',.-]+$/u.test(entry))
   const totalMinutes = Math.round(details.durationSeconds / 60)
@@ -176,18 +211,17 @@ function TitleHead({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            disabled
-            title="Плеер подключается на этапе 4"
-            className="cursor-not-allowed rounded-lg bg-red-600/50 px-5 py-2 text-sm font-semibold text-white/70"
+            disabled={!canStart}
+            onClick={onStart}
+            className="rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:bg-red-600/50 disabled:text-white/70"
           >
-            Смотреть
+            {startLabel}
           </button>
           <LibraryControl
             status={libraryStatus}
             busy={libraryBusy}
             onChange={onSetLibraryStatus}
           />
-          <span className="text-xs text-zinc-500">Встроенный плеер появится на этапе 4</span>
         </div>
       </div>
     </div>
@@ -290,13 +324,15 @@ function EpisodeSection({
   loading,
   error,
   onRetry,
-  episodeCount
+  episodeCount,
+  onPlay
 }: {
   episodes: TitleEpisodes | undefined
   loading: boolean
   error: unknown
   onRetry: () => void
   episodeCount: number
+  onPlay: (episodeNumber: number, dub?: string, playerId?: number) => void
 }): React.JSX.Element {
   const [dubName, setDubName] = useState<string | null>(null)
   const [playerId, setPlayerId] = useState<number | null>(null)
@@ -404,9 +440,8 @@ function EpisodeSection({
                 </div>
                 <button
                   type="button"
-                  disabled
-                  title="Плеер подключается на этапе 4"
-                  className="cursor-not-allowed rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-500"
+                  onClick={() => onPlay(Number(episode.number), dub?.name, player?.id)}
+                  className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 transition-colors hover:border-red-600 hover:text-white"
                 >
                   Смотреть
                 </button>

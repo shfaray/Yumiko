@@ -8,6 +8,7 @@ import type { SourceClient } from '../source/client'
 import type { HistoryRepository } from '../db/history'
 import type { LibraryRepository } from '../db/library'
 import type { ProgressRepository } from '../db/progress'
+import type { StreamService } from '../media/service'
 
 export interface IpcDependencies {
   settings: SettingsStore
@@ -15,6 +16,7 @@ export interface IpcDependencies {
   progress: ProgressRepository
   library: LibraryRepository
   history: HistoryRepository
+  stream: StreamService
 }
 
 interface ArgsSchema<A extends readonly unknown[]> {
@@ -33,7 +35,7 @@ export function broadcastCacheUpdated(key: string): void {
  * Регистрирует доменные команды. Аргументы валидируются zod до вызова
  * домена, невалидный аргумент — `bad_request`, а не падение main.
  */
-export function registerIpcHandlers({ settings, source, progress, library, history }: IpcDependencies): void {
+export function registerIpcHandlers({ settings, source, progress, library, history, stream }: IpcDependencies): void {
   handle(IPC_CHANNELS.settingsGet, ipcContract[IPC_CHANNELS.settingsGet], () => settings.get())
 
   handle(IPC_CHANNELS.settingsSet, ipcContract[IPC_CHANNELS.settingsSet], (patch) => {
@@ -65,6 +67,9 @@ export function registerIpcHandlers({ settings, source, progress, library, histo
   handle(IPC_CHANNELS.historyRemove, ipcContract[IPC_CHANNELS.historyRemove], ({ titleId, episodeNumber }) =>
     history.remove(titleId, episodeNumber)
   )
+
+  handle(IPC_CHANNELS.streamResolve, ipcContract[IPC_CHANNELS.streamResolve], (args) => stream.resolve(args))
+  handle(IPC_CHANNELS.streamClose, ipcContract[IPC_CHANNELS.streamClose], () => stream.close())
 }
 
 function handle<A extends readonly unknown[], Result extends z.ZodType>(
