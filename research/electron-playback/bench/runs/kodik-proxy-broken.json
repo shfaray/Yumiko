@@ -1,0 +1,263 @@
+{
+  "result": {
+    "transport": "proxy",
+    "opacity": true,
+    "probe": {
+      "ok": true,
+      "status": 200,
+      "bytes": 321,
+      "head": "#EXTM3U #EXT-X-VERSION:3 #EXT-X-STREAM-I",
+      "ms": 5
+    },
+    "loadMs": 5,
+    "firstFrameMs": 5064,
+    "playMs": 5064,
+    "levels": [
+      {
+        "height": 0,
+        "width": 0,
+        "bitrate": 1800000,
+        "name": "360p"
+      },
+      {
+        "height": 0,
+        "width": 0,
+        "bitrate": 2400000,
+        "name": "480p"
+      },
+      {
+        "height": 0,
+        "width": 0,
+        "bitrate": 3600000,
+        "name": "720p"
+      }
+    ],
+    "seeks": [
+      {
+        "from": 4.15,
+        "to": 300,
+        "seekEventMs": 5263,
+        "frameMs": 6266
+      },
+      {
+        "from": 302.91,
+        "to": 900,
+        "seekEventMs": 962,
+        "frameMs": 1049
+      },
+      {
+        "from": 902,
+        "to": 300,
+        "seekEventMs": 2641,
+        "frameMs": 3082
+      }
+    ],
+    "errors": [
+      {
+        "type": "networkError",
+        "details": "levelLoadError",
+        "fatal": false,
+        "reason": 403,
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "levelLoadError",
+        "fatal": false,
+        "reason": 403,
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "levelLoadError",
+        "fatal": false,
+        "reason": 403,
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "levelLoadError",
+        "fatal": false,
+        "reason": 403,
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "levelLoadError",
+        "fatal": true,
+        "reason": 403,
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "PLAY_REJECTED",
+        "reason": "AbortError: The play() request was interrupted by a new load request. https://goo.gl/LdLk22"
+      },
+      {
+        "type": "mediaError",
+        "details": "bufferSeekOverHole",
+        "fatal": false,
+        "reason": "fragment loaded with buffer holes, seeking from 0 to 0.183422",
+        "context": "hls",
+        "typeName": "mediaError"
+      },
+      {
+        "type": "mediaError",
+        "details": "bufferAppendNoProgress",
+        "fatal": false,
+        "reason": "Error: Fragment append did not increase buffered coverage (1)",
+        "context": "hls",
+        "typeName": "mediaError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      }
+    ],
+    "buffered": null,
+    "segmentsObserved": 44,
+    "bitrateEstimate": 37790175.86059585,
+    "currentLevel": 0,
+    "reResolveMs": 484,
+    "bufferedAfterStart": {
+      "ranges": [
+        [
+          0.1,
+          24
+        ]
+      ],
+      "totalSeconds": 23.9,
+      "currentTime": 4.2,
+      "duration": 1374.1,
+      "readyState": 4
+    },
+    "bufferedAfterSeek1": {
+      "ranges": [
+        [
+          294.4,
+          324
+        ]
+      ],
+      "totalSeconds": 29.6,
+      "currentTime": 302.9,
+      "duration": 1374.1,
+      "readyState": 4
+    },
+    "bufferedAfterSeek2": {
+      "ranges": [
+        [
+          896.5,
+          972
+        ]
+      ],
+      "totalSeconds": 75.5,
+      "currentTime": 902,
+      "duration": 1374.1,
+      "readyState": 4
+    },
+    "switches": [
+      {
+        "index": 0,
+        "declared": "360p",
+        "playlistHeight": null,
+        "realHeight": 720,
+        "realWidth": 1280,
+        "ms": 2312
+      },
+      {
+        "index": 1,
+        "declared": "480p",
+        "playlistHeight": null,
+        "realHeight": 360,
+        "realWidth": 640,
+        "ms": 2687
+      },
+      {
+        "index": 2,
+        "declared": "720p",
+        "playlistHeight": null,
+        "realHeight": 720,
+        "realWidth": 1280,
+        "ms": 1660
+      }
+    ],
+    "duration": 1374.1,
+    "videoWidth": 1280,
+    "videoHeight": 720,
+    "bufferedFinal": {
+      "ranges": [
+        [
+          300.6,
+          336
+        ]
+      ],
+      "totalSeconds": 35.4,
+      "currentTime": 306.6,
+      "duration": 1374.1,
+      "readyState": 4
+    },
+    "subtitles": []
+  },
+  "transportStats": {
+    "port": 38835,
+    "requests": 59,
+    "cacheHits": 13,
+    "cacheMisses": 37,
+    "cacheBytes": 35739928,
+    "bytesOut": 35739928,
+    "byStatus": {
+      "200": 54,
+      "403": 5
+    },
+    "upstreamMedianMs": 124,
+    "upstreamP95Ms": 367
+  }
+}

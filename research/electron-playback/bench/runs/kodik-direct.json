@@ -1,0 +1,132 @@
+{
+  "result": {
+    "transport": "direct",
+    "opacity": false,
+    "probe": {
+      "ok": true,
+      "status": 200,
+      "bytes": 10608,
+      "head": "#EXTM3U #EXT-X-TARGETDURATION:6 #EXT-X-A",
+      "ms": 628
+    },
+    "loadMs": 167,
+    "firstFrameMs": 850,
+    "playMs": 850,
+    "levels": [
+      {
+        "height": 0,
+        "width": 0,
+        "bitrate": 0,
+        "name": ""
+      }
+    ],
+    "seeks": [
+      {
+        "from": 4.39,
+        "to": 300,
+        "seekEventMs": 3762,
+        "frameMs": 4199
+      },
+      {
+        "from": 302.36,
+        "to": 900,
+        "seekEventMs": 402,
+        "frameMs": 1046
+      },
+      {
+        "from": 902.56,
+        "to": 300,
+        "seekEventMs": 5618,
+        "frameMs": 6331
+      }
+    ],
+    "errors": [
+      {
+        "type": "mediaError",
+        "details": "bufferSeekOverHole",
+        "fatal": false,
+        "reason": "fragment loaded with buffer holes, seeking from 0 to 0.183422",
+        "context": "hls",
+        "typeName": "mediaError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      }
+    ],
+    "buffered": null,
+    "segmentsObserved": 21,
+    "bitrateEstimate": 14441973.772843994,
+    "currentLevel": 0,
+    "bufferedAfterStart": {
+      "ranges": [
+        [
+          0.1,
+          24
+        ]
+      ],
+      "totalSeconds": 23.9,
+      "currentTime": 4.4,
+      "duration": 1374.1,
+      "readyState": 4
+    },
+    "bufferedAfterSeek1": {
+      "ranges": [
+        [
+          294.4,
+          324
+        ]
+      ],
+      "totalSeconds": 29.6,
+      "currentTime": 302.4,
+      "duration": 1374.1,
+      "readyState": 4
+    },
+    "bufferedAfterSeek2": {
+      "ranges": [
+        [
+          896.5,
+          936
+        ]
+      ],
+      "totalSeconds": 39.5,
+      "currentTime": 902.6,
+      "duration": 1374.1,
+      "readyState": 4
+    },
+    "switches": [],
+    "duration": 1374.1,
+    "videoWidth": 1280,
+    "videoHeight": 720,
+    "bufferedFinal": {
+      "ranges": [
+        [
+          288.3,
+          318
+        ],
+        [
+          896.5,
+          936
+        ]
+      ],
+      "totalSeconds": 69.2,
+      "currentTime": 301.6,
+      "duration": 1374.1,
+      "readyState": 4
+    },
+    "subtitles": []
+  },
+  "transportStats": null
+}

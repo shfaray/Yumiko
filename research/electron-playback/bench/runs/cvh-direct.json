@@ -1,0 +1,56 @@
+{
+  "result": {
+    "transport": "direct",
+    "opacity": false,
+    "probe": {
+      "ok": false,
+      "error": "TypeError: Failed to fetch",
+      "ms": 5
+    },
+    "loadMs": 7,
+    "firstFrameMs": null,
+    "playMs": null,
+    "levels": [],
+    "seeks": [],
+    "errors": [
+      {
+        "type": "networkError",
+        "details": "manifestLoadError",
+        "fatal": true,
+        "reason": 0,
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "PLAY_REJECTED",
+        "reason": "AbortError: The play() request was interrupted by a new load request. https://goo.gl/LdLk22"
+      },
+      {
+        "type": "networkError",
+        "details": "manifestLoadError",
+        "fatal": true,
+        "reason": 0,
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "FIRST_FRAME_TIMEOUT",
+        "reason": "Error: frame timeout"
+      }
+    ],
+    "buffered": null,
+    "segmentsObserved": 0,
+    "bitrateEstimate": null,
+    "currentLevel": null,
+    "reResolveMs": 195,
+    "aborted": "no first frame",
+    "bufferedFinal": {
+      "ranges": [],
+      "totalSeconds": 0,
+      "currentTime": 0,
+      "duration": null,
+      "readyState": 0
+    }
+  },
+  "transportStats": null
+}

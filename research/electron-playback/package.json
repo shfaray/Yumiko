@@ -1,0 +1,20 @@
+{
+  "name": "yumiko-electron-playback-research",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Research prototype: playing third-party HLS streams in Electron without disabling webSecurity",
+  "main": "main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "bench:headers": "node bench/headers.mjs",
+    "bench:ranges": "node bench/range-probe.mjs",
+    "bench:qualities": "node bench/qualities.mjs",
+    "bench:all": "bash bench/run-all.sh"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3"
+  },
+  "dependencies": {
+    "hls.js": "^1.6.15"
+  }
+}

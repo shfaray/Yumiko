@@ -1,0 +1,217 @@
+{
+  "result": {
+    "transport": "proxy",
+    "opacity": true,
+    "probe": {
+      "ok": true,
+      "status": 200,
+      "bytes": 321,
+      "head": "#EXTM3U #EXT-X-VERSION:3 #EXT-X-STREAM-I",
+      "ms": 11
+    },
+    "loadMs": 17,
+    "firstFrameMs": 1016,
+    "playMs": 1016,
+    "levels": [
+      {
+        "height": 0,
+        "width": 0,
+        "bitrate": 1800000,
+        "name": "360p"
+      },
+      {
+        "height": 0,
+        "width": 0,
+        "bitrate": 2400000,
+        "name": "480p"
+      },
+      {
+        "height": 0,
+        "width": 0,
+        "bitrate": 3600000,
+        "name": "720p"
+      }
+    ],
+    "seeks": [
+      {
+        "from": 4.03,
+        "to": 300,
+        "seekEventMs": 3859,
+        "frameMs": 4132
+      },
+      {
+        "from": 302.2,
+        "to": 900,
+        "seekEventMs": 1106,
+        "frameMs": 2062
+      },
+      {
+        "from": 902.87,
+        "to": 300,
+        "seekEventMs": 2692,
+        "frameMs": 3381
+      }
+    ],
+    "errors": [
+      {
+        "type": "mediaError",
+        "details": "bufferAppendNoProgress",
+        "fatal": false,
+        "reason": "Error: Fragment append did not increase buffered coverage (1)",
+        "context": "hls",
+        "typeName": "mediaError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "mediaError",
+        "details": "bufferStalledError",
+        "fatal": false,
+        "reason": "Error: Playback stalling at @303.782549 due to low buffer ({\"len\":2.233206999999993,\"start\":300.633677,\"end\":306.015756,\"buffered\":[{\"start\":300.633677,\"end\":306.015756}],\"bufferedIndex\":0})",
+        "context": "hls",
+        "typeName": "mediaError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      }
+    ],
+    "buffered": null,
+    "segmentsObserved": 44,
+    "bitrateEstimate": 41990708.28222388,
+    "currentLevel": 0,
+    "bufferedAfterStart": {
+      "ranges": [
+        [
+          0.1,
+          24
+        ]
+      ],
+      "totalSeconds": 23.9,
+      "currentTime": 4,
+      "duration": 1374.1,
+      "readyState": 4
+    },
+    "bufferedAfterSeek1": {
+      "ranges": [
+        [
+          294.4,
+          318
+        ]
+      ],
+      "totalSeconds": 23.6,
+      "currentTime": 302.2,
+      "duration": 1374.1,
+      "readyState": 4
+    },
+    "bufferedAfterSeek2": {
+      "ranges": [
+        [
+          896.5,
+          978
+        ]
+      ],
+      "totalSeconds": 81.5,
+      "currentTime": 902.9,
+      "duration": 1374.1,
+      "readyState": 4
+    },
+    "switches": [
+      {
+        "index": 0,
+        "declared": "360p",
+        "playlistHeight": null,
+        "realHeight": 720,
+        "realWidth": 1280,
+        "ms": 2516
+      },
+      {
+        "index": 1,
+        "declared": "480p",
+        "playlistHeight": null,
+        "realHeight": 480,
+        "realWidth": 854,
+        "ms": 2562
+      },
+      {
+        "index": 2,
+        "declared": "720p",
+        "playlistHeight": null,
+        "realHeight": 720,
+        "realWidth": 1280,
+        "ms": 1686
+      }
+    ],
+    "duration": 1374.1,
+    "videoWidth": 1280,
+    "videoHeight": 720,
+    "bufferedFinal": {
+      "ranges": [
+        [
+          300.6,
+          336
+        ]
+      ],
+      "totalSeconds": 35.4,
+      "currentTime": 306.9,
+      "duration": 1374.1,
+      "readyState": 4
+    },
+    "subtitles": []
+  },
+  "transportStats": {
+    "port": 37369,
+    "requests": 54,
+    "cacheHits": 11,
+    "cacheMisses": 39,
+    "cacheBytes": 37193544,
+    "bytesOut": 37193544,
+    "byStatus": {
+      "200": 53
+    },
+    "upstreamMedianMs": 126,
+    "upstreamP95Ms": 429
+  }
+}

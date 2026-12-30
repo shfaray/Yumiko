@@ -1,0 +1,245 @@
+{
+  "result": {
+    "transport": "protocol",
+    "opacity": true,
+    "probe": {
+      "ok": false,
+      "error": "TypeError: Failed to fetch",
+      "ms": 2
+    },
+    "loadMs": 23,
+    "firstFrameMs": 1006,
+    "playMs": 1006,
+    "levels": [
+      {
+        "height": 144,
+        "width": 256,
+        "bitrate": 355907,
+        "name": null
+      },
+      {
+        "height": 240,
+        "width": 426,
+        "bitrate": 596965,
+        "name": null
+      },
+      {
+        "height": 360,
+        "width": 640,
+        "bitrate": 1132925,
+        "name": null
+      },
+      {
+        "height": 480,
+        "width": 852,
+        "bitrate": 2004045,
+        "name": null
+      },
+      {
+        "height": 720,
+        "width": 1280,
+        "bitrate": 3350120,
+        "name": null
+      },
+      {
+        "height": 1080,
+        "width": 1920,
+        "bitrate": 5927102,
+        "name": null
+      }
+    ],
+    "seeks": [
+      {
+        "from": 4.8,
+        "to": 300,
+        "seekEventMs": 542,
+        "frameMs": 1082
+      },
+      {
+        "from": 302.45,
+        "to": 900,
+        "seekEventMs": 1472,
+        "frameMs": 2064
+      },
+      {
+        "from": 902.49,
+        "to": 300,
+        "seekEventMs": 493,
+        "frameMs": 1048
+      }
+    ],
+    "errors": [
+      {
+        "type": "mediaError",
+        "details": "bufferSeekOverHole",
+        "fatal": false,
+        "reason": "fragment loaded with buffer holes, seeking from 0 to 0.183422",
+        "context": "hls",
+        "typeName": "mediaError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      },
+      {
+        "type": "networkError",
+        "details": "aborted",
+        "fatal": false,
+        "reason": "Error: Aborted",
+        "context": "hls",
+        "typeName": "networkError"
+      }
+    ],
+    "buffered": null,
+    "segmentsObserved": 121,
+    "bitrateEstimate": 82215926.31323005,
+    "currentLevel": 1080,
+    "bufferedAfterStart": {
+      "ranges": [
+        [
+          0.1,
+          90
+        ]
+      ],
+      "totalSeconds": 89.9,
+      "currentTime": 4.8,
+      "duration": 1430.1,
+      "readyState": 4
+    },
+    "bufferedAfterSeek1": {
+      "ranges": [
+        [
+          299.3,
+          336
+        ]
+      ],
+      "totalSeconds": 36.7,
+      "currentTime": 302.5,
+      "duration": 1430.1,
+      "readyState": 4
+    },
+    "bufferedAfterSeek2": {
+      "ranges": [
+        [
+          893.5,
+          984
+        ]
+      ],
+      "totalSeconds": 90.5,
+      "currentTime": 902.5,
+      "duration": 1430.1,
+      "readyState": 4
+    },
+    "switches": [
+      {
+        "index": 0,
+        "declared": "144p",
+        "playlistHeight": 144,
+        "realHeight": 144,
+        "realWidth": 256,
+        "ms": 1572
+      },
+      {
+        "index": 1,
+        "declared": "240p",
+        "playlistHeight": 240,
+        "realHeight": 144,
+        "realWidth": 256,
+        "ms": 1567
+      },
+      {
+        "index": 2,
+        "declared": "360p",
+        "playlistHeight": 360,
+        "realHeight": 360,
+        "realWidth": 640,
+        "ms": 1605
+      },
+      {
+        "index": 3,
+        "declared": "480p",
+        "playlistHeight": 480,
+        "realHeight": 480,
+        "realWidth": 852,
+        "ms": 1747
+      },
+      {
+        "index": 4,
+        "declared": "720p",
+        "playlistHeight": 720,
+        "realHeight": 720,
+        "realWidth": 1280,
+        "ms": 1756
+      },
+      {
+        "index": 5,
+        "declared": "1080p",
+        "playlistHeight": 1080,
+        "realHeight": 1080,
+        "realWidth": 1920,
+        "ms": 3825
+      }
+    ],
+    "duration": 1430.1,
+    "videoWidth": 1920,
+    "videoHeight": 1080,
+    "bufferedFinal": {
+      "ranges": [
+        [
+          305.4,
+          324
+        ]
+      ],
+      "totalSeconds": 18.6,
+      "currentTime": 311.6,
+      "duration": 1430.1,
+      "readyState": 4
+    },
+    "subtitles": []
+  },
+  "transportStats": {
+    "scheme": "yumi-stream",
+    "requests": 135,
+    "bytesOut": 152601104,
+    "byStatus": {
+      "200": 135
+    },
+    "upstreamMedianMs": 5
+  }
+}
