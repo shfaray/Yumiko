@@ -4,7 +4,7 @@
 
 ## Статус
 
-Проект на этапе карты решений. Карта Wayfinder — issue с меткой `wayfinder:map` в [Issues](https://github.com/shfaray/Yumiko/issues?q=label%3Awayfinder%3Amap). Тикеты карты — её подзадачи.
+Спека MVP собрана — `docs/spec/mvp.md`. Реализация идёт по этапам §13 спеки; карта решений закрыта. Карта Wayfinder — issue с меткой `wayfinder:map` в [Issues](https://github.com/shfaray/Yumiko/issues?q=label%3Awayfinder%3Amap).
 
 ## Рамки MVP
 
@@ -17,6 +17,19 @@
 - Интерфейс на русском, тёмная тема, сборка AppImage для Linux.
 
 Вне рамок MVP: Aniyomi-расширения, синхронизация с трекерами, аккаунт YummyAnime, Android, синхронизация между устройствами.
+
+## Команды
+
+```bash
+npm install        # зависимости; better-sqlite3 приходит prebuilt под Node-API
+npm run dev        # Electron + Vite с HMR
+npm run lint       # ESLint, включая запреты импортов между слоями
+npm run typecheck  # tsc для main/preload/core/shared и renderer
+npm test           # Vitest: core, настройки, БД, IPC
+npm run build      # production-сборка в out/
+npm run package    # AppImage в dist/
+npm run db:generate # миграция drizzle после правки src/main/db/schema.ts
+```
 
 ## Документация для агентов
 

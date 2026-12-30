@@ -33,4 +33,15 @@ Issues живут в GitHub Issues репозитория `shfaray/Yumiko`; ка
 
 ## Команды
 
-Появятся вместе с каркасом проекта; до этого карта решений живёт в Issues.
+```bash
+npm install         # зависимости
+npm run dev         # Electron + Vite с HMR
+npm run lint        # ESLint и запреты импортов между слоями
+npm run typecheck   # tsc по двум проектным конфигурациям
+npm test            # Vitest
+npm run build       # production-сборка в out/
+npm run package     # Linux AppImage в dist/
+npm run db:generate # миграция drizzle после правки схемы
+```
+
+Спека — `docs/spec/mvp.md`; порядок реализации — §13. Решения, дорогие для смены, фиксируются в `docs/adr/`.

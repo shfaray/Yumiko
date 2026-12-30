@@ -1,0 +1,19 @@
+appId: app.yumiko
+productName: Yumiko
+copyright: GPL-3.0-only
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: drizzle
+    to: drizzle
+asar: true
+linux:
+  target:
+    - AppImage
+  category: AudioVideo
+  synopsis: Аниме-плеер для YummyAnime
+npmRebuild: false

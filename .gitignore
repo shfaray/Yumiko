@@ -12,3 +12,6 @@ coverage/
 playwright-report/
 test-results/
 *.tsbuildinfo
+*.db
+*.db-wal
+*.db-shm
