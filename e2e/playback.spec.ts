@@ -74,6 +74,16 @@ test('позиция просмотра переживает перезапус�
     await restarted.getByRole('button', { name: 'Продолжить', exact: true }).click()
     await expect(restarted.getByText(/Возобновлено с/)).toBeVisible()
     await expect.poll(() => restarted.locator('video').evaluate((element) => element.currentTime)).toBeGreaterThan(position - 1)
+
+    await restarted.keyboard.press('Escape')
+    await restarted.getByRole('button', { name: 'История просмотра', exact: true }).click()
+    const history = restarted.getByRole('listitem').filter({ hasText: 'О моём перерождении в меч 2' })
+    await expect(history).toContainText('Эпизод 1')
+    await history.getByRole('button', { name: 'Продолжить', exact: true }).click()
+    await expect(restarted.getByText(/Возобновлено с/)).toBeVisible()
+    await expect.poll(() => restarted.locator('video').evaluate((element) => element.currentTime)).toBeGreaterThan(position - 1)
+    await restarted.keyboard.press('Escape')
+    await expect(restarted.getByRole('heading', { name: 'История просмотра' })).toBeVisible()
   } finally {
     await application?.close()
     rmSync(root, { recursive: true, force: true })

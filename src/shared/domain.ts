@@ -258,6 +258,8 @@ export const historyEntrySchema = z.object({
   titleId: z.number().int(),
   episodeNumber: z.number(),
   positionSeconds: z.number(),
+  lastDub: z.string().nullable(),
+  lastPlayerId: z.number().int().nullable(),
   watchedAt: z.number().int(),
   title: titleSummarySchema
 })

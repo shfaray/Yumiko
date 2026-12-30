@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { DubQuality, LibraryStatus, TitleDetails, TitleEpisodes } from '../../shared/domain'
 import type { Settings } from '../../shared/settings'
+import { ConfirmAction, type Confirmation } from '../components/CollectionControls'
 import { DownloadButton, downloadSize, useDownloads } from '../components/DownloadButton'
 import { useLibraryMutation } from '../components/ContinueWatching'
 import { PosterImage } from '../components/PosterImage'
@@ -270,6 +271,7 @@ function LibraryControl({
   onChange: (status: LibraryStatus | null) => void
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
 
   if (!open) {
     return (
@@ -286,16 +288,14 @@ function LibraryControl({
           <button
             type="button"
             disabled={busy}
-            onClick={() => {
-              if (window.confirm('Убрать тайтл из библиотеки? Прогресс и история сохранятся.')) {
-                onChange(null)
-              }
-            }}
+            onClick={() => setConfirmation({ title: 'Убрать тайтл из библиотеки?',
+              detail: 'Позиция и история просмотра сохранятся.', action: 'Убрать', run: () => onChange(null) })}
             className="text-xs text-zinc-500 transition-colors hover:text-red-400 disabled:opacity-50"
           >
             Убрать
           </button>
         ) : null}
+        <ConfirmAction request={confirmation} onClose={() => setConfirmation(null)} />
       </div>
     )
   }

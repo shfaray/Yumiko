@@ -62,11 +62,14 @@ function ContinueCard({ entry, onOpen }: { entry: ContinueEntry; onOpen: (id: nu
 export function useLibraryMutation() {
   const queryClient = useQueryClient()
   return useMutation({
+    networkMode: 'always',
     mutationFn: async ({ titleId, status }: { titleId: number; status: LibraryStatus | null }) =>
       apiCall(window.yumiko.library.setStatus(titleId, status)),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['library'] })
-      void queryClient.invalidateQueries({ queryKey: ['continue'] })
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['library'] }),
+        queryClient.invalidateQueries({ queryKey: ['continue'] })
+      ])
     }
   })
 }

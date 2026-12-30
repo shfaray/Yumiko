@@ -7,21 +7,24 @@ export function Skeleton({ className = '' }: { className?: string }): React.JSX.
 export function ErrorBanner({
   error,
   onRetry,
-  compact = false
+  compact = false,
+  title
 }: {
   error: unknown
   onRetry?: () => void
   compact?: boolean
+  title?: string
 }): React.JSX.Element {
   const offline = error instanceof ApiError && error.code === 'offline'
   return (
     <div
+      role="alert"
       className={`flex items-center justify-between gap-4 rounded-xl border border-red-900/60 bg-red-950 ${
         compact ? 'px-4 py-2' : 'px-5 py-4'
       }`}
     >
       <div className="flex flex-col gap-0.5">
-        <span className="text-sm text-red-200">{offline ? 'Нет сети' : 'Источник недоступен'}</span>
+        <span className="text-sm text-red-200">{title ?? (offline ? 'Нет сети' : 'Источник недоступен')}</span>
         <span className="text-xs text-red-200">{errorMessage(error)}</span>
       </div>
       {onRetry ? (

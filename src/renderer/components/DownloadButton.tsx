@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DownloadQuality, DownloadTarget } from '../../shared/downloads'
 import type { Settings } from '../../shared/settings'
 import { apiCall, errorMessage } from '../lib/api'
+import { primaryButton, secondaryButton } from './CollectionControls'
+import { ErrorBanner, Skeleton } from './Status'
 
 export function useDownloads() {
   return useQuery({ queryKey: ['downloads'], queryFn: () => apiCall(window.yumiko.downloads.list()), refetchInterval: 2500, networkMode: 'always' })
@@ -18,6 +20,7 @@ export function DownloadButton({ target, settings, onSettings }: {
   onSettings: (settings: Settings) => void
 }) {
   const preferred = settings?.defaultQuality ?? '720p'
+  const title = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const client = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -51,7 +54,7 @@ export function DownloadButton({ target, settings, onSettings }: {
   }
 
   return <>
-    <button type="button" disabled={busy} className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs" onClick={() => {
+    <button type="button" disabled={busy} className={secondaryButton} onClick={() => {
       setSelected(preferred)
       setRemember(false)
       setError(null)
@@ -62,22 +65,26 @@ export function DownloadButton({ target, settings, onSettings }: {
       setOpen(true)
       dialog.current?.showModal()
     }}>Скачать</button>
-    <dialog ref={dialog} onClose={() => setOpen(false)} aria-label="Качество загрузки"
-      className="m-auto w-80 rounded-xl border border-zinc-700 bg-zinc-900 p-5 text-zinc-100 backdrop:bg-black/70">
-      <h2 className="mb-4 font-semibold">Скачать эпизод {target.episodeNumber}</h2>
-      {options.isPending ? <p>Проверяем качества…</p> : null}
-      {options.error || error ? <p role="alert" className="text-red-300">{error ?? errorMessage(options.error)}</p> : null}
-      {chosen ? <select aria-label="Качество" className="w-full rounded bg-zinc-800 p-2" value={chosen.quality}
-        onChange={(event) => setSelected(event.target.value as DownloadQuality)}>
-        {options.data?.map(({ quality, bytes }) => <option key={quality} value={quality}>{quality} · {downloadSize(bytes)}</option>)}
-      </select> : null}
-      {chosen ? <label className="mt-3 flex items-center gap-2 text-sm">
+    <dialog ref={dialog} onClose={() => setOpen(false)} aria-labelledby={title}
+      className="cinema-panel cinema-modal">
+      <h2 id={title} className="font-semibold">Скачать эпизод {target.episodeNumber}</h2>
+      {options.isPending ? <div role="status"><span className="sr-only">Проверяем доступные качества</span><Skeleton className="h-10" /></div> : null}
+      {error ? <p role="alert" className="cinema-danger text-sm">{error}</p> : null}
+      {options.error && !error ? <ErrorBanner compact title="Качество недоступно" error={options.error} onRetry={() => void options.refetch()} /> : null}
+      {chosen ? <label className="grid gap-2 text-sm">
+        Качество и примерный размер
+        <select aria-label="Качество" className="w-full rounded-lg border border-zinc-700 bg-zinc-950 p-2" value={chosen.quality}
+          disabled={busy} onChange={(event) => setSelected(event.target.value as DownloadQuality)}>
+          {options.data?.map(({ quality, bytes }) => <option key={quality} value={quality}>{quality} · {downloadSize(bytes)}</option>)}
+        </select>
+      </label> : null}
+      {chosen ? <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
         Больше не спрашивать
       </label> : null}
-      <div className="mt-4 flex justify-end gap-3">
-        <button type="button" onClick={() => dialog.current?.close()}>Закрыть</button>
-        <button type="button" disabled={!chosen || busy} className="rounded bg-red-600 px-3 py-1 disabled:opacity-50" onClick={() => {
+      <div className="flex justify-end gap-2">
+        <button type="button" className={secondaryButton} onClick={() => dialog.current?.close()}>Закрыть</button>
+        <button type="button" disabled={!chosen || busy} className={primaryButton} onClick={() => {
           if (chosen) void enqueue(chosen.quality, remember)
         }}>
           {busy ? 'Добавляем…' : 'Скачать'}

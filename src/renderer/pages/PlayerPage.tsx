@@ -191,7 +191,7 @@ export function PlayerPage({
       if (!result.ok) return
       queryClient.setQueryData(['progress', titleId, episodeNumber], result.data)
       void queryClient.invalidateQueries({ queryKey: ['continue'] })
-      void queryClient.invalidateQueries({ queryKey: ['history'], refetchType: 'none' })
+      void queryClient.invalidateQueries({ queryKey: ['history'] })
     })
   }, [titleId, episodeNumber, queryClient, stream])
 

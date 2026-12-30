@@ -3,7 +3,7 @@ import type { Poster } from '../../shared/domain'
 import { posterUrl } from '../lib/poster'
 
 interface PosterImageProps {
-  poster: Poster
+  poster: Poster | string | null
   size?: 'small' | 'medium' | 'big' | 'huge' | 'fullsize'
   alt: string
   className?: string
@@ -11,7 +11,7 @@ interface PosterImageProps {
 }
 
 export function PosterImage({ poster, size = 'medium', alt, className = '', eager = false }: PosterImageProps): React.JSX.Element {
-  const source = poster[size]
+  const source = typeof poster === 'object' ? poster?.[size] : poster
   const [failedSource, setFailedSource] = useState<string>()
 
   if (!source || failedSource === source) {

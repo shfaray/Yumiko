@@ -85,6 +85,7 @@ export function App(): React.JSX.Element {
     if (route.name === 'player') return
     const onKeyDown = (event: KeyboardEvent): void => {
       if (!event.ctrlKey || event.altKey || event.shiftKey || event.metaKey || event.key.toLowerCase() !== 'k') return
+      if (document.querySelector('dialog[open]')) return
       event.preventDefault()
       if (searchOpen) return
       searchTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -154,8 +155,11 @@ export function App(): React.JSX.Element {
             {section.name === 'catalog' ? (
               <CatalogPage initialGenreId={section.genreId} initialQuery={section.query} onOpenTitle={openTitle} />
             ) : null}
-            {section.name === 'library' ? <LibraryPage onOpenTitle={openTitle} /> : null}
-            {section.name === 'history' ? <HistoryPage onOpenTitle={openTitle} /> : null}
+            {section.name === 'library' ? <LibraryPage onOpenTitle={openTitle} onCatalog={() => navigate('catalog')} /> : null}
+            {section.name === 'history' ? <HistoryPage active={route.name === 'history'} onCatalog={() => navigate('catalog')} onPlay={(entry) => setRoute({
+              name: 'player', titleId: entry.titleId, episodeNumber: entry.episodeNumber,
+              dub: entry.lastDub ?? undefined, playerId: entry.lastPlayerId ?? undefined, exit: section
+            })} /> : null}
             {section.name === 'downloads' ? (
               <DownloadsPage onPlay={(entry) => setRoute({
                 name: 'player', titleId: entry.titleId, episodeNumber: entry.episodeNumber,
