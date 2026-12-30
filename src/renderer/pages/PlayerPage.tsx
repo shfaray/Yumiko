@@ -82,6 +82,8 @@ export function PlayerPage({
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [playing, setPlaying] = useState(false)
+  const [buffering, setBuffering] = useState(false)
+  const [pipError, setPipError] = useState(false)
   const [volume, setVolume] = useState(() => readNumber(VOLUME_KEY, 1))
   const [muted, setMuted] = useState(false)
   const [rate, setRate] = useState(() => readNumber(RATE_KEY, 1))
@@ -121,6 +123,8 @@ export function PlayerPage({
     const id = requestId.current + 1
     requestId.current = id
     setResolving(true)
+    setBuffering(false)
+    setPipError(false)
     setPlaybackError(null)
     setEnded(false)
     setNextCountdown(null)
@@ -383,8 +387,11 @@ export function PlayerPage({
     }
     const onPause = (): void => {
       setPlaying(false)
+      setBuffering(false)
       saveProgress()
     }
+    const onWaiting = (): void => setBuffering(!video.paused && !video.ended)
+    const onPlaying = (): void => setBuffering(false)
     const onSeeked = (): void => saveProgress()
     const onEnded = (): void => {
       setPlaying(false)
@@ -403,6 +410,8 @@ export function PlayerPage({
     video.addEventListener('timeupdate', onTime)
     video.addEventListener('play', onPlay)
     video.addEventListener('pause', onPause)
+    video.addEventListener('waiting', onWaiting)
+    video.addEventListener('playing', onPlaying)
     video.addEventListener('seeked', onSeeked)
     video.addEventListener('ended', onEnded)
     video.addEventListener('progress', onProgress)
@@ -410,6 +419,8 @@ export function PlayerPage({
       video.removeEventListener('timeupdate', onTime)
       video.removeEventListener('play', onPlay)
       video.removeEventListener('pause', onPause)
+      video.removeEventListener('waiting', onWaiting)
+      video.removeEventListener('playing', onPlaying)
       video.removeEventListener('seeked', onSeeked)
       video.removeEventListener('ended', onEnded)
       video.removeEventListener('progress', onProgress)
@@ -435,10 +446,10 @@ export function PlayerPage({
     if (hideTimer.current) {
       clearTimeout(hideTimer.current)
     }
-    if (!menu && !ended) {
+    if (!menu && !ended && playing) {
       hideTimer.current = setTimeout(() => setControlsVisible(false), CONTROLS_TIMEOUT_MS)
     }
-  }, [menu, ended])
+  }, [menu, ended, playing])
 
   useEffect(() => {
     showControls()
@@ -480,11 +491,14 @@ export function PlayerPage({
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       const target = event.target as HTMLElement | null
-      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) {
+      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey ||
+        document.querySelector('dialog[open]') || target?.isContentEditable || target?.closest('input, textarea, select')) {
         return
       }
-      const key = event.key
-      if (key === ' ' || key === 'k') {
+      const key = event.key.toLowerCase()
+      if (key === ' ' && target?.closest('button')) return
+      showControls()
+      if ((key === ' ' || key === 'k') && !event.repeat) {
         event.preventDefault()
         togglePlay()
       } else if (key === 'ArrowLeft') {
@@ -499,13 +513,20 @@ export function PlayerPage({
       } else if (key === 'ArrowDown') {
         event.preventDefault()
         setVolume((value) => Math.max(0, Number((value - 0.1).toFixed(2))))
-      } else if (key === 'm' || key === 'M') {
+      } else if (key === 'm' && !event.repeat) {
         setMuted((value) => !value)
-      } else if (key === 'f' || key === 'F') {
+      } else if (key === 'f' && !event.repeat) {
         toggleFullscreen()
-      } else if (key === 'c' || key === 'C') {
+      } else if (key === 'c' && !event.repeat) {
         setSubtitle((value) => (value === 'off' ? stream?.ok ? stream.subtitles[0]?.id ?? 'off' : 'off' : 'off'))
-      } else if (key === 'Escape') {
+      } else if (key === ',' || key === '.') {
+        const video = videoRef.current
+        if (video?.paused && Number.isFinite(video.duration)) {
+          event.preventDefault()
+          // Chromium не предоставляет точный переход к соседнему кадру для всех потоков.
+          seekBy((key === ',' ? -1 : 1) / 24)
+        }
+      } else if (key === 'escape' && !event.repeat) {
         if (document.fullscreenElement) {
           void document.exitFullscreen()
         } else {
@@ -515,7 +536,7 @@ export function PlayerPage({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [togglePlay, seekBy, toggleFullscreen, onExit, stream])
+  }, [togglePlay, seekBy, toggleFullscreen, onExit, showControls, stream])
 
   const skipMark = useMemo(() => {
     if (!currentEpisode) {
@@ -589,6 +610,17 @@ export function PlayerPage({
 
       {resolving ? (
         <StatusScreen title="Готовим поток…" subtitle="Соединяемся с хостинг-плеером" spinner />
+      ) : null}
+      {buffering && !resolving && !playbackError ? (
+        <div role="status" className="pointer-events-none absolute inset-0 grid place-items-center text-sm">
+          <span className="rounded-lg bg-black/75 px-4 py-2">Буферизация…</span>
+        </div>
+      ) : null}
+      {pipError ? (
+        <div role="status" className="absolute right-4 top-20 z-30 flex gap-3 rounded-lg bg-zinc-900 px-4 py-2 text-sm">
+          Картинка в картинке недоступна
+          <button type="button" onClick={() => setPipError(false)}>Закрыть</button>
+        </div>
       ) : null}
 
       {!resolving && stream && !stream.ok && (stream.reason === 'offline' || stream.reason === 'not_found') ? (
@@ -878,9 +910,12 @@ export function PlayerPage({
                   </MenuButton>
                 ) : null}
 
-                <IconButton label="Картинка в картинке" onClick={() => void togglePiP(videoRef.current)}>
-                  ⧉
-                </IconButton>
+                {document.pictureInPictureEnabled ? (
+                  <IconButton label="Картинка в картинке" onClick={() => {
+                    setPipError(false)
+                    void togglePiP(videoRef.current).catch(() => setPipError(true))
+                  }}>⧉</IconButton>
+                ) : null}
                 <IconButton label="Полный экран" onClick={toggleFullscreen}>
                   ⛶
                 </IconButton>
@@ -938,14 +973,10 @@ async function togglePiP(video: HTMLVideoElement | null): Promise<void> {
   if (!video || !document.pictureInPictureEnabled) {
     return
   }
-  try {
-    if (document.pictureInPictureElement) {
-      await document.exitPictureInPicture()
-    } else {
-      await video.requestPictureInPicture()
-    }
-  } catch {
-    // PiP недоступен — кнопка просто ничего не делает.
+  if (document.pictureInPictureElement) {
+    await document.exitPictureInPicture()
+  } else {
+    await video.requestPictureInPicture()
   }
 }
 
@@ -1007,6 +1038,18 @@ function Timeline({
         </div>
       ) : null}
       <span className="sr-only">{formatDuration(currentTime)}</span>
+      <input
+        type="range"
+        aria-label="Позиция просмотра"
+        aria-valuetext={formatDuration(currentTime)}
+        min={0}
+        max={duration || 1}
+        step={0.1}
+        value={Math.min(currentTime, duration || 1)}
+        disabled={!duration}
+        onChange={(event) => onSeek(event.currentTarget.valueAsNumber)}
+        className="pointer-events-none absolute inset-0 w-full opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100"
+      />
     </div>
   )
 }

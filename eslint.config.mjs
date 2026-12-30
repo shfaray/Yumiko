@@ -17,9 +17,14 @@ const FORBID_SIBLING_LAYERS = {
 }
 
 export default tseslint.config(
-  { ignores: ['out/**', 'dist/**', 'node_modules/**', 'prototype/**', 'research/**', 'drizzle/**'] },
+  { ignores: ['out/**', 'dist/**', 'node_modules/**', 'prototype/**', 'research/**', 'drizzle/**', 'playwright-report/**', 'test-results/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    files: ['e2e/launch.cjs'],
+    languageOptions: { globals: { require: 'readonly', process: 'readonly', __dirname: 'readonly', URL: 'readonly', Response: 'readonly' } },
+    rules: { '@typescript-eslint/no-require-imports': 'off' }
+  },
   {
     files: ['**/*.{ts,tsx}'],
     rules: {

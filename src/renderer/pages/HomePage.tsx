@@ -3,6 +3,7 @@ import type { HomeData } from '../../shared/domain'
 import { EpisodeCard, OngoingCard, SectionRow, TitleCard } from '../components/Cards'
 import { ContinueWatching } from '../components/ContinueWatching'
 import { ErrorBanner, Skeleton, StaleBanner } from '../components/Status'
+import { EmptyState } from '../components/Page'
 import { apiCall } from '../lib/api'
 import { posterUrl } from '../lib/poster'
 
@@ -38,6 +39,7 @@ export function HomePage({ onOpenTitle }: HomePageProps): React.JSX.Element {
   if (!distance) {
     return <HomeSkeleton />
   }
+  const hasFeed = distance.hero !== null || distance.newTitles.length > 0 || distance.newEpisodes.length > 0 || distance.ongoing.length > 0
 
   return (
     <div className="flex flex-col gap-7 overflow-y-auto px-8 py-7">
@@ -45,6 +47,10 @@ export function HomePage({ onOpenTitle }: HomePageProps): React.JSX.Element {
       <Hero home={distance} onOpenTitle={onOpenTitle} />
 
       <ContinueWatching onOpenTitle={onOpenTitle} />
+
+      {!hasFeed && popular.isSuccess && popular.data.items.length === 0 ? (
+        <EmptyState title="На главной пока ничего нет" hint="Попробуйте поискать тайтл в каталоге." />
+      ) : null}
 
       {distance.newTitles.length > 0 ? (
         <SectionRow title="Новинки">

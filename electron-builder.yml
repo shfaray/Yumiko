@@ -11,6 +11,10 @@ extraResources:
   - from: drizzle
     to: drizzle
 asar: true
+compression: maximum
+electronLanguages:
+  - en-US
+  - ru
 linux:
   target:
     - AppImage
