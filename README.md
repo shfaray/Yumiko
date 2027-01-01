@@ -47,11 +47,11 @@
 
 ## Установка
 
-Скачайте AppImage для Linux x86-64 из [последнего релиза](https://github.com/shfaray/Yumiko/releases/latest), сделайте файл исполняемым и запустите его:
+Скачайте AppImage для Linux x86-64 из [последнего релиза](https://github.com/shfaray/Yumiko/releases/latest). Переименуйте скачанный файл в `Yumiko.AppImage`, затем откройте терминал в папке с файлом:
 
 ```bash
-chmod +x Yumiko-0.1.0.AppImage
-./Yumiko-0.1.0.AppImage
+chmod +x ./Yumiko.AppImage
+./Yumiko.AppImage
 ```
 
 Чтобы собрать AppImage самостоятельно, клонируйте репозиторий и запустите команды в его корне. Для сборки используйте Node.js 24, как в CI.
@@ -59,13 +59,14 @@ chmod +x Yumiko-0.1.0.AppImage
 ```bash
 npm ci
 npm run package
-./dist/Yumiko-0.1.0.AppImage
+appimage="./dist/Yumiko-$(node -p 'require("./package.json").version').AppImage"
+"$appimage"
 ```
 
-Если AppImage не запускается через FUSE:
+Если AppImage не запускается через FUSE, задайте `APPIMAGE_EXTRACT_AND_RUN=1` перед командой запуска. Например, для скачанного файла:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Yumiko-0.1.0.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./Yumiko.AppImage
 ```
 
 ## Разработка
