@@ -42,6 +42,9 @@ jobs:
           sudo apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update
           sudo apt-get "${apt_options[@]}" install -y ffmpeg xvfb xauth
 
+      - name: Configure Electron sandbox for E2E
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+
       - run: xvfb-run -a npm run test:e2e
-        env:
-          DEBUG: pw:browser
