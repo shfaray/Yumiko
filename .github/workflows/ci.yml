@@ -43,3 +43,5 @@ jobs:
           sudo apt-get "${apt_options[@]}" install -y ffmpeg xvfb xauth
 
       - run: xvfb-run -a npm run test:e2e
+        env:
+          DEBUG: pw:browser
