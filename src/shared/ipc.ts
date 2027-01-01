@@ -127,6 +127,10 @@ export const ipcContract = {
     args: z.tuple([]),
     result: z.boolean()
   },
+  [IPC_CHANNELS.streamFinishPreparation]: {
+    args: z.tuple([z.uuid(), z.boolean()]),
+    result: z.boolean()
+  },
   [IPC_CHANNELS.downloadsList]: { args: z.tuple([]), result: downloadListSchema },
   [IPC_CHANNELS.downloadsOptions]: { args: z.tuple([downloadTargetSchema]), result: downloadOptionsSchema },
   [IPC_CHANNELS.downloadsEnqueue]: { args: z.tuple([downloadArgsSchema]), result: downloadEntrySchema },
@@ -174,6 +178,7 @@ export interface YumikoApi {
     resolve: (args: StreamResolveArgs) => Promise<IpcResult<ResolvedStream>>
     dubQuality: (args: DubQualityArgs) => Promise<IpcResult<DubQualityProbe>>
     close: () => Promise<IpcResult<boolean>>
+    finishPreparation: (id: string, activate: boolean) => Promise<IpcResult<boolean>>
   }
   events: {
     onCacheUpdated: (listener: (event: CacheUpdatedEvent) => void) => () => void

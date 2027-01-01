@@ -138,7 +138,16 @@ button.cinema-accent:hover { filter: brightness(1.04); }
 .cinema-watch-card { border: 1px solid var(--color-zinc-700); border-radius: 13px; background: var(--color-zinc-950); }
 .cinema-watch-status { position: absolute; inset: 0; z-index: 25; display: grid; place-items: center; padding: 78px 22px 24px; background: #0a0810b8; }
 .cinema-watch-message { display: flex; width: min(100%, 560px); max-height: 100%; overflow: auto; flex-direction: column; align-items: center; gap: 14px; padding: 22px; text-align: center; }
-.cinema-watch-menu { position: absolute; right: 0; bottom: calc(100% + 12px); width: min(310px, 80vw); display: grid; gap: 8px; padding: 12px; box-shadow: 0 12px 30px #0008; }
+.cinema-watch-menu { position: absolute; z-index: 2; right: clamp(8px, 1.5vw, 28px); bottom: 82px; width: min(320px, 85vw); max-height: calc(100dvh - 155px); overflow: auto; display: grid; gap: 8px; padding: 12px; box-shadow: 0 12px 30px #0008; }
+.cinema-watch-control { position: relative; display: grid; place-items: center; width: clamp(26px, 4vw, 34px); height: 36px; border-radius: 6px; }
+.cinema-watch-primary { width: 48px; height: 48px; border-radius: 50%; background: #ffffff25; }
+.cinema-watch-control svg { width: 19px; height: 19px; }
+.cinema-watch-primary svg { width: 23px; height: 23px; }
+.cinema-watch-control:hover, .cinema-watch-control[aria-pressed='true'], .cinema-watch-control[aria-expanded='true'] { background: #ffffff35; }
+.cinema-watch-control[aria-disabled='true'] { color: #ffffff70; cursor: default; }
+.cinema-watch-tooltip { display: none; position: absolute; z-index: 3; right: 0; bottom: calc(100% + 6px); white-space: nowrap; padding: 4px 8px; border-radius: 5px; background: #151515; color: white; font-size: 12px; pointer-events: none; }
+.cinema-watch-control:hover .cinema-watch-tooltip, .cinema-watch-control:focus-visible .cinema-watch-tooltip { display: block; }
+.cinema-watch-menu > button[aria-pressed='true'] { background: #ffffff25; }
 .cinema-watch-menu label { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 12px; font-size: 12px; color: var(--color-zinc-300); }
 .cinema-watch select, .cinema-watch-message button, .cinema-watch-menu > button { min-width: 0; padding: 5px 9px; border: 1px solid var(--color-zinc-700); border-radius: 7px; font-size: 12px; }
 .cinema-watch select { background: var(--color-zinc-900); color: var(--color-zinc-50); }

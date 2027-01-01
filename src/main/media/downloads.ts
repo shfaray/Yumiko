@@ -248,7 +248,8 @@ export function createDownloads({ db, root, source, fetch, isOnline, reveal, onC
     playback(args: StreamResolveArgs): ResolvedStream | null {
       if (!args.downloadId && isOnline()) return null
       const row = listRows().filter((row) => row.state === 'done' && row.titleId === args.titleId &&
-        row.episodeNumber === args.episodeNumber && (!args.downloadId || row.id === args.downloadId) && existsSync(path(row.id)))
+        row.episodeNumber === args.episodeNumber && (!args.preparationId || row.dub === args.dub) &&
+        (!args.downloadId || row.id === args.downloadId) && existsSync(path(row.id)))
         .sort((left, right) => Number(right.dub === args.dub) - Number(left.dub === args.dub))[0]
       if (!row) return { ok: false, reason: args.downloadId ? 'not_found' : 'offline', tried: [] }
       return {

@@ -6,6 +6,7 @@ import type { Settings } from '../../shared/settings'
 import { apiCall, errorMessage } from '../lib/api'
 import { dubQualityLabel, useDubQualities } from '../lib/dub-quality'
 import { formatDuration } from '../lib/format'
+import { prepareMedia } from '../lib/prepare-media'
 import { DownloadButton, useDownloads } from '../components/DownloadButton'
 import { PosterImage } from '../components/PosterImage'
 
@@ -16,10 +17,11 @@ interface PlayerPageProps {
   playerId?: number
   downloadId?: string
   onDownloads: () => void
-  onPlayDownload: (id: string) => void
+  onPlayDownload: (id: string, episodeNumber: number) => void
   settings: Settings | null
   onSettings: (settings: Settings) => void
   onExit: () => void
+  onBackToTitle: () => void
   onPlay: (episodeNumber: number, dub?: string, playerId?: number) => void
 }
 
@@ -27,6 +29,8 @@ const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const
 const CONTROLS_TIMEOUT_MS = 3000
 const VOLUME_KEY = 'yumiko.player.volume'
 const RATE_KEY = 'yumiko.player.rate'
+type PlayerMenu = 'volume' | 'subtitles' | 'episodes' | 'settings'
+type EpisodeTransition = { source: 'episodes' | 'transport'; message: string; pending: boolean }
 
 function readNumber(key: string, fallback: number): number {
   const raw = localStorage.getItem(key)
@@ -50,18 +54,22 @@ function highestQualityLabel(qualities: StreamQuality[]): string {
 
 export function PlayerPage({
   titleId,
-  episodeNumber,
-  dub,
-  playerId,
-  downloadId,
+  episodeNumber: initialEpisode,
+  dub: initialDub,
+  playerId: initialPlayer,
+  downloadId: initialDownload,
   onDownloads,
   onPlayDownload,
   settings,
   onSettings,
   onExit,
+  onBackToTitle,
   onPlay
 }: PlayerPageProps): React.JSX.Element {
   const queryClient = useQueryClient()
+  const [{ episodeNumber, dub, playerId, downloadId }, setEpisode] = useState({
+    episodeNumber: initialEpisode, dub: initialDub, playerId: initialPlayer, downloadId: initialDownload
+  })
   const titleQuery = useQuery({
     queryKey: ['title', titleId],
     networkMode: 'always',
@@ -88,6 +96,9 @@ export function PlayerPage({
   const [playing, setPlaying] = useState(false)
   const [buffering, setBuffering] = useState(false)
   const [pipError, setPipError] = useState(false)
+  const [pipActive, setPipActive] = useState(false)
+  const [fullscreen, setFullscreen] = useState(false)
+  const [networkAvailable, setNetworkAvailable] = useState(navigator.onLine)
   const [volume, setVolume] = useState(() => readNumber(VOLUME_KEY, 1))
   const [muted, setMuted] = useState(false)
   const [rate, setRate] = useState(() => readNumber(RATE_KEY, 1))
@@ -95,7 +106,8 @@ export function PlayerPage({
   const [currentLevel, setCurrentLevel] = useState(-1)
   const [buffered, setBuffered] = useState(0)
   const [controlsVisible, setControlsVisible] = useState(true)
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [menu, setMenu] = useState<PlayerMenu | null>(null)
+  const [transition, setTransition] = useState<EpisodeTransition | null>(null)
   const [changingDub, setChangingDub] = useState(false)
   const [subtitle, setSubtitle] = useState('off')
   const [ended, setEnded] = useState(false)
@@ -104,7 +116,14 @@ export function PlayerPage({
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const hlsRef = useRef<Hls | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const settingsButton = useRef<HTMLButtonElement>(null)
+  const controlsRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const menuTrigger = useRef<HTMLButtonElement | null>(null)
+  const transitionRef = useRef<AbortController | null>(null)
+  const prepared = useRef(false)
+  const exactResume = useRef(false)
+  const lastSubtitle = useRef<string | null>(null)
+  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
     containerRef.current?.focus({ preventScroll: true })
   }, [])
@@ -116,9 +135,25 @@ export function PlayerPage({
   const resolveRef = useRef<() => void>(() => undefined)
 
   const details = titleQuery.data?.data
-  const local = useDownloads().data?.entries.find((entry) => entry.titleId === titleId &&
+  const downloadList = useDownloads().data
+  const downloads = downloadList?.entries
+  const online = networkAvailable && !downloadList?.offline
+  const local = downloads?.find((entry) => entry.titleId === titleId &&
     entry.episodeNumber === episodeNumber && entry.state === 'done' && entry.id !== downloadId)
   const episodes = episodesQuery.data?.data
+  const activeDub = stream?.ok ? stream.dub : dub
+  const activePlayer = stream?.ok && stream.playerId > 0 ? stream.playerId : playerId
+  const episodeNumbers = useMemo(() => {
+    const group = episodes?.dubs.find(({ name }) => name === activeDub)
+    const numbers = new Set([episodeNumber])
+    for (const player of group?.players ?? []) {
+      for (const episode of player.episodes) numbers.add(Number(episode.number))
+    }
+    for (const entry of downloads ?? []) {
+      if (entry.titleId === titleId && entry.dub === activeDub && entry.state === 'done') numbers.add(entry.episodeNumber)
+    }
+    return [...numbers].filter(Number.isFinite).sort((a, b) => a - b)
+  }, [episodes, downloads, activeDub, titleId, episodeNumber])
   const dubQualities = useDubQualities(titleId, episodeNumber, episodes)
   const resumeAt = progressQuery.data && !progressQuery.data.completed ? progressQuery.data.positionSeconds : 0
   const currentEpisode = useMemo(
@@ -131,13 +166,14 @@ export function PlayerPage({
   )
 
   const resolveStream = useCallback(async () => {
+    if (transitionRef.current && !prepared.current) return
     const id = requestId.current + 1
     requestId.current = id
     setResolving(true)
     setBuffering(false)
     setPipError(false)
     setPlaybackError(null)
-    setMenuOpen(false)
+    setMenu(null)
     setChangingDub(false)
     setEnded(false)
     setNextCountdown(null)
@@ -164,12 +200,21 @@ export function PlayerPage({
   }
 
   useEffect(() => {
+    if (prepared.current) {
+      prepared.current = false
+      return
+    }
     void resolveStream()
+  }, [resolveStream])
+
+  useEffect(() => {
     return () => {
       requestId.current += 1
+      transitionRef.current?.abort()
+      if (resumeTimer.current) clearTimeout(resumeTimer.current)
       void window.yumiko.stream.close()
     }
-  }, [resolveStream])
+  }, [])
 
   const saveProgress = useCallback(() => {
     const video = videoRef.current
@@ -202,7 +247,6 @@ export function PlayerPage({
     return () => {
       clearInterval(timer)
       window.removeEventListener('beforeunload', onUnload)
-      saveProgress()
     }
   }, [saveProgress])
 
@@ -330,22 +374,23 @@ export function PlayerPage({
   // Возобновление с позиции: ждём и метаданные, и сохранённый прогресс.
   useEffect(() => {
     const video = videoRef.current
-    if (!video || resumeApplied.current || progressQuery.isPending) {
-      return
-    }
-    if (!Number.isFinite(video.duration) || video.duration <= 0) {
-      return
-    }
-    resumeApplied.current = true
-    const target = resumeOverride.current ?? resumeAt
-    resumeOverride.current = null
-    if (target > 5 && target < video.duration - 10) {
+    if (!video || progressQuery.isPending) return
+    const apply = (): void => {
+      if (resumeApplied.current || !Number.isFinite(video.duration) || video.duration <= 0) return
+      resumeApplied.current = true
+      const target = resumeOverride.current ?? resumeAt
+      resumeOverride.current = null
+      if (exactResume.current ? target <= 0 || target >= video.duration : target <= 5 || target >= video.duration - 10) return
       video.currentTime = target
       setResumeFrom(target)
       setShowResume(true)
-      setTimeout(() => setShowResume(false), 8000)
+      if (resumeTimer.current) clearTimeout(resumeTimer.current)
+      resumeTimer.current = setTimeout(() => setShowResume(false), 8000)
     }
-  }, [resumeAt, duration, progressQuery.isPending, stream])
+    apply()
+    video.addEventListener('loadedmetadata', apply)
+    return () => video.removeEventListener('loadedmetadata', apply)
+  }, [resumeAt, progressQuery.isPending, stream])
 
   useEffect(() => {
     const video = videoRef.current
@@ -445,7 +490,7 @@ export function PlayerPage({
   }, [saveProgress, settings?.autoplayNext, nextEpisode])
 
   useEffect(() => {
-    if (nextCountdown === null) {
+    if (nextCountdown === null || transition?.pending) {
       return
     }
     if (nextCountdown <= 0) {
@@ -456,17 +501,64 @@ export function PlayerPage({
     }
     const timer = setTimeout(() => setNextCountdown(nextCountdown - 1), 1000)
     return () => clearTimeout(timer)
-  }, [nextCountdown, nextEpisode, onPlay, stream, dub, playerId])
+  }, [nextCountdown, nextEpisode, onPlay, stream, dub, playerId, transition?.pending])
+
+  const closeMenu = useCallback((restoreFocus = false) => {
+    setMenu(null)
+    if (restoreFocus) menuTrigger.current?.focus({ preventScroll: true })
+  }, [])
+
+  useEffect(() => {
+    if (!menu) return
+    const panel = menuRef.current
+    const focusTarget = panel?.querySelector<HTMLElement>('[aria-current="true"], input, select, button') ?? panel
+    focusTarget?.focus()
+    const onOutside = (event: PointerEvent): void => {
+      const target = event.target
+      if (!(target instanceof Node) || target === videoRef.current || panel?.contains(target) || menuTrigger.current?.contains(target)) return
+      closeMenu(false)
+    }
+    window.addEventListener('pointerdown', onOutside)
+    return () => window.removeEventListener('pointerdown', onOutside)
+  }, [menu, closeMenu])
+
+  useEffect(() => {
+    if (!transition || transition.pending || (transition.source === 'episodes' && menu === 'episodes')) return
+    const timer = setTimeout(() => setTransition(null), 5000)
+    return () => clearTimeout(timer)
+  }, [transition, menu])
+
+  useEffect(() => {
+    const video = videoRef.current
+    const updatePiP = (): void => setPipActive(document.pictureInPictureElement === video)
+    const updateFullscreen = (): void => setFullscreen(document.fullscreenElement === containerRef.current)
+    const updateOnline = (): void => setNetworkAvailable(navigator.onLine)
+    video?.addEventListener('enterpictureinpicture', updatePiP)
+    video?.addEventListener('leavepictureinpicture', updatePiP)
+    document.addEventListener('fullscreenchange', updateFullscreen)
+    window.addEventListener('online', updateOnline)
+    window.addEventListener('offline', updateOnline)
+    return () => {
+      video?.removeEventListener('enterpictureinpicture', updatePiP)
+      video?.removeEventListener('leavepictureinpicture', updatePiP)
+      document.removeEventListener('fullscreenchange', updateFullscreen)
+      window.removeEventListener('online', updateOnline)
+      window.removeEventListener('offline', updateOnline)
+    }
+  }, [])
 
   const showControls = useCallback(() => {
     setControlsVisible(true)
     if (hideTimer.current) {
       clearTimeout(hideTimer.current)
     }
-    if (!menuOpen && !ended && playing) {
-      hideTimer.current = setTimeout(() => setControlsVisible(false), CONTROLS_TIMEOUT_MS)
+    if (!menu && !ended && playing) {
+      hideTimer.current = setTimeout(() => {
+        if (!controlsRef.current?.contains(document.activeElement) &&
+          !controlsRef.current?.querySelector('[data-player-timeline]:hover')) setControlsVisible(false)
+      }, CONTROLS_TIMEOUT_MS)
     }
-  }, [menuOpen, ended, playing])
+  }, [menu, ended, playing])
 
   useEffect(() => {
     showControls()
@@ -505,6 +597,18 @@ export function PlayerPage({
     }
   }, [])
 
+  const selectSubtitle = useCallback((id: string) => {
+    if (id !== 'off') lastSubtitle.current = id
+    setSubtitle(id)
+  }, [])
+
+  const toggleSubtitle = useCallback(() => {
+    if (!stream?.ok || !stream.subtitles.length) return
+    const tracks = stream.subtitles
+    const preferred = tracks.find(({ id }) => id === lastSubtitle.current) ?? tracks[0]
+    if (preferred) selectSubtitle(tracks.some(({ id }) => id === subtitle) ? 'off' : preferred.id)
+  }, [stream, subtitle, selectSubtitle])
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       const target = event.target as HTMLElement | null
@@ -513,10 +617,9 @@ export function PlayerPage({
         return
       }
       const key = event.key.toLowerCase()
-      if (key === 'escape' && menuOpen && !event.repeat) {
+      if (key === 'escape' && menu) {
         event.preventDefault()
-        setMenuOpen(false)
-        settingsButton.current?.focus()
+        if (!event.repeat) closeMenu(true)
         return
       }
       if (target?.closest('input, textarea, select') && key !== 'escape') return
@@ -525,16 +628,16 @@ export function PlayerPage({
       if ((key === ' ' || key === 'k') && !event.repeat) {
         event.preventDefault()
         togglePlay()
-      } else if (key === 'ArrowLeft') {
+      } else if (key === 'arrowleft') {
         event.preventDefault()
         seekBy(-5)
-      } else if (key === 'ArrowRight') {
+      } else if (key === 'arrowright') {
         event.preventDefault()
         seekBy(5)
-      } else if (key === 'ArrowUp') {
+      } else if (key === 'arrowup') {
         event.preventDefault()
         setVolume((value) => Math.min(1, Number((value + 0.1).toFixed(2))))
-      } else if (key === 'ArrowDown') {
+      } else if (key === 'arrowdown') {
         event.preventDefault()
         setVolume((value) => Math.max(0, Number((value - 0.1).toFixed(2))))
       } else if (key === 'm' && !event.repeat) {
@@ -542,7 +645,7 @@ export function PlayerPage({
       } else if (key === 'f' && !event.repeat) {
         toggleFullscreen()
       } else if (key === 'c' && !event.repeat) {
-        setSubtitle((value) => (value === 'off' ? stream?.ok ? stream.subtitles[0]?.id ?? 'off' : 'off' : 'off'))
+        toggleSubtitle()
       } else if (key === ',' || key === '.') {
         const video = videoRef.current
         if (video?.paused && Number.isFinite(video.duration)) {
@@ -554,13 +657,14 @@ export function PlayerPage({
         if (document.fullscreenElement) {
           void document.exitFullscreen()
         } else {
+          saveProgress()
           onExit()
         }
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [togglePlay, seekBy, toggleFullscreen, onExit, showControls, stream, menuOpen])
+  }, [togglePlay, seekBy, toggleFullscreen, toggleSubtitle, onExit, showControls, menu, closeMenu, saveProgress])
 
   const skipMark = useMemo(() => {
     if (!currentEpisode) {
@@ -587,11 +691,88 @@ export function PlayerPage({
   const dubs = episodes?.dubs ?? []
   const title = details?.title ?? 'Эпизод'
   const subtitleTracks = stream?.ok ? stream.subtitles : []
-  const controlsShown = controlsVisible || menuOpen || buffering
+  const subtitleActive = subtitleTracks.some(({ id }) => id === subtitle)
+  const controlsShown = controlsVisible || Boolean(menu) || buffering || Boolean(transition)
+  const pending = transition?.pending ?? false
+  const pipUnavailable = !document.pictureInPictureEnabled || typeof videoRef.current?.requestPictureInPicture !== 'function'
   const episodeSubtitle = [`Эпизод ${episodeNumber}`, stream?.ok ? stream.dub : dub].filter(Boolean).join(' · ')
   const switchDub = (name: string): void => {
+    if (transitionRef.current) return
     saveProgress()
     onPlay(episodeNumber, name, undefined)
+  }
+  const toggleMenu = (name: PlayerMenu, button: HTMLButtonElement): void => {
+    if (menu === name) {
+      closeMenu(true)
+    } else {
+      menuTrigger.current = button
+      setMenu(name)
+    }
+  }
+  const localEpisode = (number: number) => downloads?.find((entry) => entry.titleId === titleId &&
+    entry.dub === activeDub && entry.episodeNumber === number && entry.state === 'done')
+  const neighborReason = (direction: -1 | 1): string | undefined => {
+    if (pending) return 'Открываем эпизод…'
+    const number = episodeNumber + direction
+    if (!episodeNumbers.includes(number)) {
+      if (direction < 0 && number < (episodeNumbers[0] ?? episodeNumber)) return 'Это первый эпизод'
+      if (direction > 0 && number > (episodeNumbers.at(-1) ?? episodeNumber)) return 'Это последний эпизод'
+      return 'Соседний эпизод недоступен'
+    }
+    if (!online && !localEpisode(number)) return 'Эпизод не загружен'
+  }
+  const changeEpisode = async (number: number, source: EpisodeTransition['source']): Promise<void> => {
+    if (number === episodeNumber) {
+      closeMenu(true)
+      return
+    }
+    if (transitionRef.current || !activeDub || (!online && !localEpisode(number))) return
+    const controller = new AbortController()
+    const preparationId = crypto.randomUUID()
+    const args = { titleId, episodeNumber: number, dub: activeDub, playerId: activePlayer,
+      downloadId: !online ? localEpisode(number)?.id : undefined, preparationId }
+    transitionRef.current = controller
+    setTransition({ source, message: 'Открываем эпизод…', pending: true })
+    let activated = false
+    try {
+      const candidate = await apiCall(window.yumiko.stream.resolve(args))
+      if (!candidate.ok) throw new Error(candidate.reason === 'offline' ? 'Эпизод не загружен' : 'Не удалось открыть эпизод')
+      await prepareMedia(candidate, controller.signal)
+      controller.signal.throwIfAborted()
+      saveProgress()
+      if (candidate.kind === 'hls') {
+        if (!await apiCall(window.yumiko.stream.finishPreparation(preparationId, true))) throw new Error('Не удалось открыть эпизод')
+        activated = true
+      } else {
+        await apiCall(window.yumiko.stream.close())
+      }
+      if (controller.signal.aborted) return
+      requestId.current += 1
+      prepared.current = true
+      exactResume.current = true
+      expiredRetry.current = false
+      resumeOverride.current = null
+      setShowResume(false)
+      setCurrentTime(0)
+      setDuration(0)
+      setBuffered(0)
+      setEnded(false)
+      setNextCountdown(null)
+      setBuffering(false)
+      setPlaybackError(null)
+      setResolving(false)
+      setSubtitle('off')
+      setStream(candidate)
+      setEpisode({ episodeNumber: number, dub: candidate.dub, playerId: candidate.playerId || undefined,
+        downloadId: candidate.kind === 'mp4' ? candidate.id : undefined })
+      closeMenu(menuRef.current?.contains(document.activeElement) ?? false)
+      setTransition(null)
+    } catch (error) {
+      if (!controller.signal.aborted) setTransition({ source, message: errorMessage(error), pending: false })
+    } finally {
+      if (!activated) void window.yumiko.stream.finishPreparation(preparationId, false)
+      if (transitionRef.current === controller) transitionRef.current = null
+    }
   }
   const marks = currentEpisode
     ? [currentEpisode.opening, currentEpisode.ending].filter((mark): mark is { time: number; length: number } => Boolean(mark))
@@ -606,7 +787,6 @@ export function PlayerPage({
       tabIndex={-1}
       className="cinema-watch fixed inset-0 z-50 flex flex-col bg-black text-white"
       onMouseMove={showControls}
-      onClick={() => setMenuOpen(false)}
     >
       <video
         ref={videoRef}
@@ -614,8 +794,8 @@ export function PlayerPage({
         playsInline
         onClick={(event) => {
           event.stopPropagation()
-          if (menuOpen) {
-            setMenuOpen(false)
+          if (menu) {
+            closeMenu(false)
             return
           }
           togglePlay()
@@ -656,7 +836,7 @@ export function PlayerPage({
         <StatusScreen title={stream.reason === 'offline' ? 'Нет сети' : 'Загрузка недоступна'}
           subtitle="Сохранённые эпизоды доступны без сети."
           actions={<>
-            {local ? <button type="button" onClick={() => onPlayDownload(local.id)}>Смотреть без сети</button> : null}
+            {local ? <button type="button" onClick={() => onPlayDownload(local.id, episodeNumber)}>Смотреть без сети</button> : null}
             {stream.reason === 'offline' ? <button type="button" onClick={() => void resolveStream()}>Повторить</button> : null}
             <button type="button" onClick={onDownloads}>Открыть загрузки</button>
           </>} />
@@ -672,7 +852,7 @@ export function PlayerPage({
             requestId.current += 1
             onPlay(episodeNumber, name, playerId)
           }}
-          onOffline={local ? () => onPlayDownload(local.id) : undefined}
+          onOffline={local ? () => onPlayDownload(local.id, episodeNumber) : undefined}
         />
       ) : null}
 
@@ -687,7 +867,7 @@ export function PlayerPage({
               </button>
               {stream?.ok && stream.kind === 'hls' && dubs.length > 1 ? <button type="button"
                 aria-expanded={changingDub} onClick={() => setChangingDub(!changingDub)}>Другая озвучка</button> : null}
-              {local ? <button type="button" onClick={() => onPlayDownload(local.id)}>Смотреть без сети</button> : null}
+              {local ? <button type="button" onClick={() => onPlayDownload(local.id, episodeNumber)}>Смотреть без сети</button> : null}
               {changingDub ? <select autoFocus aria-label="Другая озвучка" defaultValue={stream?.ok ? stream.dub : dub}
                 onChange={(event) => switchDub(event.currentTarget.value)}>
                 {dubs.map((entry) => <option key={entry.name}>{entry.name}</option>)}
@@ -699,7 +879,7 @@ export function PlayerPage({
 
       <TopBar title={title} subtitle={episodeSubtitle}
         visible={controlsShown || resolving || Boolean(playbackError) || !stream?.ok}
-        onBack={() => { saveProgress(); onExit() }} />
+        onBack={() => { saveProgress(); onBackToTitle() }} />
 
       {!resolving && !playbackError && stream?.ok ? (
         <>
@@ -746,7 +926,7 @@ export function PlayerPage({
             </button>
           ) : null}
 
-          {ended ? (
+          {ended && !menu && !transition ? (
             <div className="absolute inset-0 z-30 grid place-items-center bg-black/70">
               <div className="flex w-[360px] flex-col items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-950/95 p-6 text-center">
                 <span className="text-base font-medium">
@@ -787,11 +967,14 @@ export function PlayerPage({
           ) : null}
 
           <div
-            className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-6 pb-4 pt-16 transition-opacity ${
+            ref={controlsRef}
+            role="group"
+            aria-label="Управление воспроизведением"
+            className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-[clamp(8px,1.5vw,28px)] pb-2 pt-9 transition-opacity ${
               controlsShown ? 'opacity-100' : 'pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100'
             }`}
             onFocus={showControls}
-            onClick={(event) => event.stopPropagation()}
+            onBlur={showControls}
           >
             <Timeline
               currentTime={currentTime}
@@ -799,6 +982,7 @@ export function PlayerPage({
               progressPercent={progressPercent}
               bufferedPercent={bufferedPercent}
               marks={marks}
+              onLeave={showControls}
               onSeek={(time) => {
                 if (videoRef.current) {
                   videoRef.current.currentTime = time
@@ -806,21 +990,63 @@ export function PlayerPage({
               }}
             />
 
-            <div className="mt-2 flex items-center gap-3">
-              <IconButton label={playing ? 'Пауза' : 'Воспроизвести'} onClick={togglePlay}>
-                {playing ? '❚❚' : '▶'}
-              </IconButton>
-              <VolumeControl volume={volume} muted={muted} onChange={setVolume} onToggleMute={() => setMuted((value) => !value)} />
-              <span className="ml-1 text-xs text-zinc-300">
+            {transition && (transition.source === 'transport' || menu !== 'episodes') ? (
+              <p role={pending ? 'status' : 'alert'} className="cinema-watch-card absolute bottom-full left-1/2 -translate-x-1/2 px-3 py-2 text-sm">{transition.message}</p>
+            ) : null}
+            <div className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
+              <span className="whitespace-nowrap text-xs text-zinc-300 tabular-nums">
                 {formatDuration(currentTime)} / {formatDuration(duration)}
               </span>
+              <div className="flex items-center gap-[clamp(0px,1vw,12px)]">
+                <IconButton label="Предыдущий эпизод" icon="previous" reason={neighborReason(-1)} onClick={() => void changeEpisode(episodeNumber - 1, 'transport')} />
+                <IconButton label={playing ? 'Пауза' : 'Воспроизвести'} icon={playing ? 'pause' : 'play'} primary onClick={togglePlay} />
+                <IconButton label="Следующий эпизод" icon="next" reason={neighborReason(1)} onClick={() => void changeEpisode(episodeNumber + 1, 'transport')} />
+              </div>
 
-              <div className="ml-auto flex items-center gap-2">
-                <div className="relative">
-                  <button ref={settingsButton} type="button" aria-expanded={menuOpen}
-                    className="rounded-full border border-zinc-700 px-3 py-1.5 text-xs hover:bg-white/10"
-                    onClick={() => setMenuOpen(!menuOpen)}>Настройки воспроизведения</button>
-                  {menuOpen ? <div role="group" aria-label="Параметры воспроизведения" className="cinema-watch-menu cinema-watch-card">
+              <div className="flex items-center justify-self-end gap-[clamp(0px,.3vw,6px)]">
+                <IconButton label="Громкость" icon={muted || !volume ? 'muted' : 'volume'} expanded={menu === 'volume'} onClick={(button) => toggleMenu('volume', button)} />
+                <IconButton label="Субтитры" icon="subtitles" pressed={subtitleActive}
+                  expanded={subtitleTracks.length > 1 ? menu === 'subtitles' : undefined}
+                  reason={subtitleTracks.length ? undefined : 'У эпизода нет субтитров'}
+                  onClick={(button) => subtitleTracks.length === 1 ? toggleSubtitle() : toggleMenu('subtitles', button)} />
+                <IconButton label="Список эпизодов" icon="episodes" expanded={menu === 'episodes'} onClick={(button) => toggleMenu('episodes', button)} />
+                <IconButton label="Картинка в картинке" icon="pip" pressed={pipActive}
+                  reason={pipUnavailable ? 'Картинка в картинке недоступна' : undefined}
+                  onClick={() => { setPipError(false); void togglePiP(videoRef.current).catch(() => setPipError(true)) }} />
+                <IconButton label="Настройки воспроизведения" icon="settings" expanded={menu === 'settings'} onClick={(button) => toggleMenu('settings', button)} />
+                <IconButton label={fullscreen ? 'Выйти из полного экрана' : 'Полный экран'} icon="fullscreen" onClick={toggleFullscreen} />
+              </div>
+            </div>
+            {menu ? (
+              <div ref={menuRef} tabIndex={-1} role="group" aria-label={menuTrigger.current?.getAttribute('aria-label') ?? undefined}
+                className="cinema-watch-menu cinema-watch-card">
+                {menu === 'volume' ? <VolumeControl volume={volume} muted={muted} onChange={(value) => {
+                  setVolume(value)
+                  setMuted(false)
+                }} onToggleMute={() => setMuted((value) => !value)} /> : null}
+                {menu === 'subtitles' ? ['off', ...subtitleTracks.map(({ id }) => id)].map((id) => (
+                  <button key={id} type="button" aria-pressed={id === (subtitleActive ? subtitle : 'off')} onClick={() => {
+                    selectSubtitle(id)
+                    closeMenu(true)
+                  }}>{id === 'off' ? 'Выкл' : subtitleTracks.find((track) => track.id === id)?.label}</button>
+                )) : null}
+                {menu === 'episodes' ? <>
+                  <h2 className="text-sm font-semibold">Список эпизодов</h2>
+                  <p className="text-xs text-zinc-400">Озвучка: {activeDub}</p>
+                  {transition?.source === 'episodes' ? <p role={pending ? 'status' : 'alert'} className="text-sm">{transition.message}</p> : null}
+                  {episodeNumbers.map((number) => {
+                    const current = number === episodeNumber
+                    const downloaded = Boolean(localEpisode(number))
+                    const unavailable = !current && (pending || (!online && !downloaded))
+                    return <button key={number} type="button" aria-current={current ? 'true' : undefined} aria-disabled={unavailable || undefined}
+                      className="flex justify-between gap-3 text-left aria-current:bg-white/15 aria-disabled:text-zinc-400 hover:bg-white/10"
+                      onClick={() => { if (!unavailable) void changeEpisode(number, 'episodes') }}>
+                      <span>Эпизод {number}</span>
+                      <span>{current ? 'Текущий' : downloaded ? 'Загружен' : !online ? 'Эпизод не загружен' : ''}</span>
+                    </button>
+                  })}
+                </> : null}
+                {menu === 'settings' ? <>
                     {levels.length > 1 ? <label>Качество
                       <select aria-label="Качество" value={currentLevel} onChange={(event) => {
                         const level = Number(event.currentTarget.value)
@@ -833,8 +1059,8 @@ export function PlayerPage({
                         {levels.map((level) => <option key={level.index} value={level.index}>{level.label}</option>)}
                       </select>
                     </label> : null}
-                    {stream.kind === 'hls' && dubs.length > 1 ? <label>Озвучка
-                      <select aria-label="Озвучка" value={stream.dub} onChange={(event) => switchDub(event.currentTarget.value)}>
+                     {stream.kind === 'hls' && dubs.length > 1 ? <label>Озвучка
+                       <select aria-label="Озвучка" disabled={pending} value={stream.dub} onChange={(event) => switchDub(event.currentTarget.value)}>
                         {!dubs.some((entry) => entry.name === stream.dub) ? <option>{stream.dub}</option> : null}
                         {dubs.map((entry) => <option key={entry.name} value={entry.name}>
                           {entry.name} · {entry.name === stream.dub ? highestQualityLabel(stream.qualities) : dubQualityLabel(dubQualities.get(entry.name))}
@@ -846,27 +1072,11 @@ export function PlayerPage({
                         {SPEEDS.map((speed) => <option key={speed} value={speed}>{speed}×</option>)}
                       </select>
                     </label>
-                    {subtitleTracks.length > 0 ? <label>Субтитры
-                      <select aria-label="Субтитры" value={subtitle} onChange={(event) => setSubtitle(event.currentTarget.value)}>
-                        <option value="off">Выкл</option>
-                        {subtitleTracks.map((track) => <option key={track.id} value={track.id}>{track.label}</option>)}
-                      </select>
-                    </label> : null}
-                    {document.pictureInPictureEnabled ? <button type="button" onClick={() => {
-                      setPipError(false)
-                      void togglePiP(videoRef.current).catch(() => setPipError(true))
-                      setMenuOpen(false)
-                      settingsButton.current?.focus()
-                    }}>Картинка в картинке</button> : null}
-                    {stream.kind === 'hls' ? <DownloadButton target={{ titleId, episodeNumber, dub: stream.dub, playerId: stream.playerId }}
-                      settings={settings} onSettings={onSettings} /> : null}
-                  </div> : null}
-                </div>
-                <IconButton label="Полный экран" onClick={toggleFullscreen}>
-                  ⛶
-                </IconButton>
+                     {stream.kind === 'hls' ? <DownloadButton target={{ titleId, episodeNumber, dub: stream.dub, playerId: stream.playerId }}
+                       settings={settings} onSettings={onSettings} /> : null}
+                </> : null}
               </div>
-            </div>
+            ) : null}
           </div>
         </>
       ) : null}
@@ -932,6 +1142,7 @@ function Timeline({
   progressPercent,
   bufferedPercent,
   marks,
+  onLeave,
   onSeek
 }: {
   currentTime: number
@@ -939,19 +1150,21 @@ function Timeline({
   progressPercent: number
   bufferedPercent: number
   marks: { time: number; length: number }[]
+  onLeave: () => void
   onSeek: (time: number) => void
 }): React.JSX.Element {
   const [hover, setHover] = useState<{ x: number; time: number } | null>(null)
 
   return (
     <div
-      className="group relative h-6 cursor-pointer"
+      data-player-timeline
+      className="group relative h-5 cursor-pointer"
       onMouseMove={(event) => {
         const rect = event.currentTarget.getBoundingClientRect()
         const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
         setHover({ x: ratio * 100, time: ratio * duration })
       }}
-      onMouseLeave={() => setHover(null)}
+      onMouseLeave={() => { setHover(null); onLeave() }}
     >
       <div className="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-zinc-700">
         <div className="h-full rounded-full bg-zinc-500" style={{ width: `${bufferedPercent}%` }} />
@@ -964,7 +1177,7 @@ function Timeline({
             />
           ) : null
         )}
-        <div className="cinema-accent absolute top-0 h-full rounded-full" style={{ width: `${progressPercent}%` }} />
+        <div className="absolute top-0 h-full rounded-full bg-red-500" style={{ width: `${progressPercent}%` }} />
       </div>
       <div
         className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white opacity-0 transition-opacity group-hover:opacity-100"
@@ -1104,24 +1317,52 @@ function NoStreamScreen({
   )
 }
 
+const ICONS = {
+  previous: 'M5 5v14M19 5l-12 7 12 7z',
+  next: 'M19 5v14M5 5l12 7-12 7z',
+  play: 'm9 5 11 7-11 7z',
+  pause: 'M9 5v14m6-14v14',
+  volume: 'M3 9h4l5-4v14l-5-4H3zM15 9a5 5 0 0 1 0 6m2-9a8 8 0 0 1 0 12',
+  muted: 'M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5',
+  subtitles: 'M3 5h18v14H3zM6 10h5m3 0h4M6 14h3m3 0h6',
+  episodes: 'M3 5h18M3 10h8m-8 5h8m-8 4h5m6-7 7 4-7 4z',
+  pip: 'M3 5h18v14H3zM12 11h8v7h-8z',
+  settings: 'M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6M11 15v6',
+  fullscreen: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5'
+} as const
+
 function IconButton({
   label,
+  icon,
+  reason,
+  primary,
+  expanded,
+  pressed,
   onClick,
-  children
 }: {
   label: string
-  onClick: () => void
-  children: React.ReactNode
+  icon: keyof typeof ICONS
+  reason?: string
+  primary?: boolean
+  expanded?: boolean
+  pressed?: boolean
+  onClick: (button: HTMLButtonElement) => void
 }): React.JSX.Element {
   return (
     <button
       type="button"
       aria-label={label}
-      title={label}
-      onClick={onClick}
-      className="grid size-8 place-items-center rounded-full text-sm text-zinc-200 hover:bg-white/10"
+      aria-disabled={Boolean(reason) || undefined}
+      aria-description={reason}
+      aria-expanded={expanded}
+      aria-pressed={pressed}
+      title={reason ? undefined : label}
+      onClick={(event) => { if (!reason) onClick(event.currentTarget) }}
+      className={`cinema-watch-control ${primary ? 'cinema-watch-primary' : ''}`}
     >
-      {children}
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill={icon === 'play' ? 'currentColor' : 'none'} stroke="currentColor"
+        strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[icon]} /></svg>
+      {reason ? <span className="cinema-watch-tooltip" aria-hidden="true">{reason}</span> : null}
     </button>
   )
 }
@@ -1139,9 +1380,7 @@ function VolumeControl({
 }): React.JSX.Element {
   return (
     <div className="flex items-center gap-1.5">
-      <IconButton label={muted ? 'Включить звук' : 'Выключить звук'} onClick={onToggleMute}>
-        {muted || volume === 0 ? '🔇' : '🔊'}
-      </IconButton>
+      <IconButton label={muted ? 'Включить звук' : 'Выключить звук'} icon={muted || volume === 0 ? 'muted' : 'volume'} onClick={onToggleMute} />
       <input
         aria-label="Громкость"
         type="range"
@@ -1150,7 +1389,7 @@ function VolumeControl({
         step={0.01}
         value={muted ? 0 : volume}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-1 w-20 accent-(--accent)"
+        className="h-1 min-w-0 flex-1 accent-(--accent)"
       />
     </div>
   )

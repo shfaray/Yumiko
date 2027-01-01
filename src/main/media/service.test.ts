@@ -93,6 +93,35 @@ describe('сервис потока', () => {
     const result = await service.resolve({ titleId: 1, episodeNumber: 1 })
     expect(result).toEqual({ ok: false, reason: 'stream_unsupported', tried: [] })
   })
+
+  it('сохраняет активный поток до подтверждения ручного перехода', async () => {
+    const service = createStreamService({ episodes: async () => ({ data: episodes }), fetch: fakeFetch })
+    const args = { titleId: 1, episodeNumber: 1, dub: 'AniLibria' }
+    try {
+      const active = await service.resolve(args)
+      if (!active.ok) throw new Error('Не открылся исходный поток')
+
+      const cancelled = await service.resolve({ ...args, preparationId: 'cancelled' })
+      if (!cancelled.ok) throw new Error('Не подготовился поток')
+      expect(await service.finishPreparation('cancelled', false)).toBe(true)
+      await expect(fetchLocal(cancelled.url)).rejects.toThrow()
+      expect((await fetchLocal(active.url)).ok).toBe(true)
+
+      const wrongDub = await service.resolve({ ...args, dub: 'Другая озвучка', preparationId: 'wrong-dub' })
+      expect(wrongDub.ok).toBe(false)
+      expect((await fetchLocal(active.url)).ok).toBe(true)
+
+      const prepared = await service.resolve({ ...args, preparationId: 'next' })
+      if (!prepared.ok) throw new Error('Не подготовился поток')
+      expect((await fetchLocal(prepared.url)).ok).toBe(true)
+      expect((await fetchLocal(active.url)).ok).toBe(true)
+      expect(await service.finishPreparation('next', true)).toBe(true)
+      await expect(fetchLocal(active.url)).rejects.toThrow()
+      expect((await fetchLocal(prepared.url)).ok).toBe(true)
+    } finally {
+      await service.dispose()
+    }
+  })
 })
 
 function fetchLocal(url: string): Promise<Response> {
