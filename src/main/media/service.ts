@@ -14,6 +14,7 @@ export interface StreamService {
   resolve: (args: StreamResolveArgs) => Promise<ResolvedStream>
   dubQuality: (args: DubQualityArgs) => Promise<DubQualityProbe>
   close: () => Promise<boolean>
+  finishPreparation: (id: string, activate: boolean) => Promise<boolean>
   dispose: () => Promise<void>
 }
 
@@ -27,11 +28,12 @@ function buildMaster(internal: InternalStream): string {
 }
 
 /**
- * Одна сессия просмотра: резолв, прокси, закрытие старой сессии. Рендерер
+ * Активный поток и, при ручном переходе, один подготавливаемый поток. Рендерер
  * получает только локальный URL и метаданные для UI.
  */
 export function createStreamService({ episodes, fetch, now = Date.now, isOnline = () => true }: StreamServiceDeps): StreamService {
   let proxy: StreamProxy | null = null
+  let preparation: { id: string; proxy: StreamProxy | null; controller: AbortController } | null = null
   let generation = 0
   let resolving: number | null = null
   let probe: AbortController | null = null
@@ -117,11 +119,26 @@ export function createStreamService({ episodes, fetch, now = Date.now, isOnline 
     return true
   }
 
+  async function finishPreparation(id: string, activate: boolean): Promise<boolean> {
+    if (preparation?.id !== id) return false
+    const { proxy: candidate, controller } = preparation
+    preparation = null
+    if (!activate || !candidate) {
+      generation += 1
+      controller.abort()
+      await candidate?.stop()
+      return !activate
+    }
+    const previous = proxy
+    proxy = candidate
+    await previous?.stop()
+    return true
+  }
+
   async function open(internal: InternalStream, args: StreamResolveArgs, ticket: number): Promise<ResolvedStream> {
     if (ticket !== generation) {
       throw new Error('Сессия просмотра закрыта')
     }
-    await closeProxy()
     const session = createStreamProxy({ fetch })
     await session.start()
     if (ticket !== generation) {
@@ -129,8 +146,6 @@ export function createStreamService({ episodes, fetch, now = Date.now, isOnline 
       await session.stop()
       throw new Error('Сессия просмотра закрыта')
     }
-    proxy = session
-
     try {
       let masterUrl: string
       if (internal.master) {
@@ -151,7 +166,7 @@ export function createStreamService({ episodes, fetch, now = Date.now, isOnline 
         url: session.publish(track.url, track.headers, `${track.id}.vtt`)
       }))
 
-      return {
+      const result: ResolvedStream = {
         ok: true,
         id: `${internal.playerId}:${args.titleId}:${args.episodeNumber}`,
         playerId: internal.playerId,
@@ -179,26 +194,43 @@ export function createStreamService({ episodes, fetch, now = Date.now, isOnline 
         durationHint: internal.durationHint,
         dub: internal.dub
       }
+      if (args.preparationId && preparation?.id === args.preparationId) {
+        preparation.proxy = session
+      } else {
+        const previous = proxy
+        proxy = session
+        await previous?.stop()
+      }
+      return result
     } catch (error) {
-      await closeProxy()
+      await session.stop()
       throw error
     }
   }
 
   return {
     dubQuality,
+    finishPreparation,
     resolve: async (args) => {
       const ticket = generation + 1
       generation = ticket
       resolving = ticket
       probe?.abort()
+      const previous = preparation
+      const controller = args.preparationId ? new AbortController() : null
+      preparation = args.preparationId && controller ? { id: args.preparationId, proxy: null, controller } : null
+      previous?.controller.abort()
+      const signal = controller && AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)])
+      const resolveFetch: StreamFetch = signal ? (url, init) => fetch(url, { ...init, signal }) : fetch
       try {
+        await previous?.proxy?.stop()
         const { data } = await episodes(args.titleId)
-        const candidates = episodeCandidates(data.dubs, args)
+        const dubs = args.preparationId ? data.dubs.filter(({ name }) => name === args.dub) : data.dubs
+        const candidates = episodeCandidates(dubs, args)
         const tried: { playerId: number; player: string; reason: string }[] = []
 
         for (const candidate of candidates) {
-          if (ticket !== generation) {
+          if (ticket !== generation || signal?.aborted) {
             break
           }
           try {
@@ -206,8 +238,9 @@ export function createStreamService({ episodes, fetch, now = Date.now, isOnline 
               candidate.playerId,
               candidate.episode.iframeUrl,
               candidate.dub,
-              fetch
+              resolveFetch
             )
+            signal?.throwIfAborted()
             internal.durationHint = candidate.episode.duration > 0 ? candidate.episode.duration : null
             const stream = await open(internal, args, ticket)
             rememberQuality(args, internal)
@@ -231,14 +264,21 @@ export function createStreamService({ episodes, fetch, now = Date.now, isOnline 
 
     close: async () => {
       generation += 1
-      return closeProxy()
+      const pending = preparation
+      preparation = null
+      pending?.controller.abort()
+      const [closed] = await Promise.all([closeProxy(), pending?.proxy?.stop()])
+      return closed || Boolean(pending)
     },
 
     dispose: async () => {
       generation += 1
       probe?.abort()
       qualityCache.clear()
-      await closeProxy()
+      const pending = preparation
+      preparation = null
+      pending?.controller.abort()
+      await Promise.all([closeProxy(), pending?.proxy?.stop()])
     }
   }
 }

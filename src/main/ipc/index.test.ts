@@ -35,7 +35,7 @@ beforeEach(() => {
   const progress = { save: vi.fn(), get: vi.fn(), continueWatching: vi.fn() }
   const library = { list: vi.fn(), setStatus: vi.fn(), markWatchingIfPresent: vi.fn() }
   const history = { list: vi.fn(), remove: vi.fn() }
-  const stream = { resolve: vi.fn(), dubQuality: vi.fn(), close: vi.fn(), dispose: vi.fn() }
+  const stream = { resolve: vi.fn(), dubQuality: vi.fn(), close: vi.fn(), finishPreparation: vi.fn(), dispose: vi.fn() }
   registerIpcHandlers({
     settings: createSettingsStore(join(workdir, 'settings.json')),
     source,

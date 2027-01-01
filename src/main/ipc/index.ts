@@ -73,6 +73,8 @@ export function registerIpcHandlers({ settings, source, progress, library, histo
   handle(IPC_CHANNELS.streamResolve, ipcContract[IPC_CHANNELS.streamResolve], (args) => downloads.playback(args) ?? stream.resolve(args))
   handle(IPC_CHANNELS.streamDubQuality, ipcContract[IPC_CHANNELS.streamDubQuality], (args) => stream.dubQuality(args))
   handle(IPC_CHANNELS.streamClose, ipcContract[IPC_CHANNELS.streamClose], () => stream.close())
+  handle(IPC_CHANNELS.streamFinishPreparation, ipcContract[IPC_CHANNELS.streamFinishPreparation], (id, activate) =>
+    stream.finishPreparation(id, activate))
   handle(IPC_CHANNELS.downloadsList, ipcContract[IPC_CHANNELS.downloadsList], downloads.list)
   handle(IPC_CHANNELS.downloadsOptions, ipcContract[IPC_CHANNELS.downloadsOptions], downloads.options)
   handle(IPC_CHANNELS.downloadsEnqueue, ipcContract[IPC_CHANNELS.downloadsEnqueue], downloads.enqueue)

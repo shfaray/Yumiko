@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron, expect, test } from '@playwright/test'
 
-test('позиция просмотра переживает перезапуск приложения', async () => {
+test('нижняя панель, ручные переходы и восстановление позиции после перезапуска', async () => {
   test.setTimeout(60_000)
   const root = mkdtempSync(join(tmpdir(), 'yumiko-smoke-'))
   const profile = join(root, 'profile')
@@ -13,7 +13,7 @@ test('позиция просмотра переживает перезапус�
   mkdirSync(media)
   const launch = () => _electron.launch({
     args: [resolve('e2e/launch.cjs')],
-    env: { ...process.env, YUMIKO_SMOKE_PROFILE: profile, YUMIKO_SMOKE_MEDIA: media },
+    env: { ...process.env, YUMIKO_SMOKE_PROFILE: profile, YUMIKO_SMOKE_MEDIA: media, YUMIKO_SMOKE_TRANSITIONS: '1' },
     chromiumSandbox: true
   })
 
@@ -32,6 +32,38 @@ test('позиция просмотра переживает перезапус�
     await page.getByRole('button', { name: 'Смотреть', exact: true }).first().click()
     const video = page.locator('video')
     await expect.poll(() => video.evaluate((element) => element.currentTime)).toBeGreaterThan(0.3)
+    const controls = page.getByRole('group', { name: 'Управление воспроизведением' })
+    const episodes = page.getByRole('button', { name: 'Список эпизодов' })
+    const list = page.getByRole('group', { name: 'Список эпизодов' })
+    const play = controls.getByRole('button', { name: 'Пауза' })
+    const bounds = (await play.boundingBox())!
+    expect(Math.abs(bounds.x + bounds.width / 2 - await page.evaluate(() => innerWidth / 2))).toBeLessThan(2)
+    await expect(controls.getByRole('button', { name: 'Предыдущий эпизод' })).toHaveAccessibleDescription('Это первый эпизод')
+    await controls.getByRole('button', { name: 'Полный экран', exact: true }).click()
+    await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true)
+    await episodes.click()
+    await expect(list.getByRole('button', { name: /Эпизод 1/ })).toHaveAttribute('aria-current', 'true')
+    await page.keyboard.press('Escape')
+    await expect(list).toBeHidden()
+    await expect(episodes).toBeFocused()
+    await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true)
+    await controls.getByRole('button', { name: 'Выйти из полного экрана' }).click()
+
+    await episodes.click()
+    await list.getByRole('button', { name: /Эпизод 1/ }).click()
+    await expect(list).toBeHidden()
+    await expect(episodes).toBeFocused()
+    await episodes.click()
+    await list.getByRole('button', { name: 'Эпизод 3' }).click()
+    await expect(list.getByRole('alert')).toHaveText('Не удалось открыть эпизод')
+    await expect(list.getByRole('button', { name: /Эпизод 1/ })).toHaveAttribute('aria-current', 'true')
+    await list.getByRole('button', { name: 'Эпизод 2' }).click()
+    await expect(list).toBeHidden()
+    await expect(page.getByText(/^Эпизод 2 ·/)).toBeVisible()
+    await expect.poll(() => video.evaluate((element) => element.currentTime)).toBeGreaterThan(0.3)
+    await controls.getByRole('button', { name: 'Предыдущий эпизод' }).click()
+    await expect(page.getByText(/^Эпизод 1 ·/)).toBeVisible()
+    await expect(page.getByText(/Возобновлено с/)).toBeVisible()
     const settings = page.getByRole('button', { name: 'Настройки воспроизведения' })
     await settings.click()
     const speed = page.getByLabel('Скорость', { exact: true })
@@ -49,10 +81,9 @@ test('позиция просмотра переживает перезапус�
     await expect.poll(() => video.evaluate((element) => element.paused)).toBe(true)
     if (process.env.YUMIKO_CHECK_PIP === '1') {
       const pip = page.getByRole('button', { name: 'Картинка в картинке' })
-      await settings.click()
       await pip.click()
       await expect.poll(() => page.evaluate(() => Boolean(document.pictureInPictureElement))).toBe(true)
-      await settings.click()
+      await expect(pip).toHaveAttribute('aria-pressed', 'true')
       await pip.click()
       await expect.poll(() => page.evaluate(() => Boolean(document.pictureInPictureElement))).toBe(false)
     }
@@ -77,8 +108,7 @@ test('позиция просмотра переживает перезапус�
 
     await restarted.keyboard.press('Escape')
     await restarted.getByRole('button', { name: 'История просмотра', exact: true }).click()
-    const history = restarted.getByRole('listitem').filter({ hasText: 'О моём перерождении в меч 2' })
-    await expect(history).toContainText('Эпизод 1')
+    const history = restarted.getByRole('listitem').filter({ hasText: 'О моём перерождении в меч 2' }).filter({ hasText: 'Эпизод 1' })
     await history.getByRole('button', { name: 'Продолжить', exact: true }).click()
     await expect(restarted.getByText(/Возобновлено с/)).toBeVisible()
     await expect.poll(() => restarted.locator('video').evaluate((element) => element.currentTime)).toBeGreaterThan(position - 1)

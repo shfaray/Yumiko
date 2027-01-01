@@ -344,7 +344,8 @@ export const streamResolveArgsSchema = z
     episodeNumber: z.number().positive(),
     dub: z.string().max(200).optional(),
     playerId: z.number().int().positive().optional(),
-    downloadId: z.uuid().optional()
+    downloadId: z.uuid().optional(),
+    preparationId: z.uuid().optional()
   })
   .strict()
 

@@ -20,6 +20,7 @@ export const IPC_CHANNELS = {
   streamResolve: 'stream.resolve',
   streamDubQuality: 'stream.dubQuality',
   streamClose: 'stream.close',
+  streamFinishPreparation: 'stream.finishPreparation',
   downloadsList: 'downloads.list',
   downloadsOptions: 'downloads.options',
   downloadsEnqueue: 'downloads.enqueue',

@@ -195,10 +195,11 @@ export function App(): React.JSX.Element {
             playerId={route.playerId}
             downloadId={route.downloadId}
             onDownloads={() => navigate('downloads')}
-            onPlayDownload={(downloadId) => setRoute({ ...route, downloadId })}
+            onPlayDownload={(downloadId, episodeNumber) => setRoute({ ...route, episodeNumber, downloadId })}
             settings={settings}
             onSettings={setSettings}
             onExit={() => setRoute(route.exit)}
+            onBackToTitle={() => openTitle(route.titleId)}
             onPlay={(episodeNumber, dub, playerId) => openPlayer(route.titleId, episodeNumber, dub, playerId)}
           />
         </div>

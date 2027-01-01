@@ -11,6 +11,7 @@ const media = 'https://media.example.test'
 const originalFetch = net.fetch.bind(net)
 const perf = process.env.YUMIKO_PERF === '1'
 const testDownloads = process.env.YUMIKO_SMOKE_DOWNLOADS === '1'
+const testTransitions = process.env.YUMIKO_SMOKE_TRANSITIONS === '1'
 if (testDownloads) {
   net.isOnline = () => globalThis.yumikoTestOffline !== true
 }
@@ -35,7 +36,13 @@ net.fetch = async (input, init) => {
     if (url.pathname === '/anime/genres') return Response.json(fixture('genres'))
     if (url.pathname === '/anime/counts/types') return Response.json(fixture('types'))
     if (url.pathname === `/anime/${title.anime_id}`) return Response.json({ response: perf ? catalog[0] : title })
-    if (url.pathname.endsWith('/videos')) return Response.json({ response: [{ ...video, duration: 20, skips: {} }] })
+    if (url.pathname.endsWith('/videos')) {
+      const numbers = testTransitions ? (testDownloads ? [1, 2, 3, 4] : [1, 2, 3]) : [1]
+      return Response.json({ response: numbers.map((number) => ({
+        ...video, number: String(number), video_id: video.video_id + number - 1,
+        iframe_url: video.iframe_url.replace('episode=1', `episode=${number}`), duration: 20, skips: {}
+      })) })
+    }
   }
   if (perf && url.hostname === 'static.yani.tv' && /^\/posters\/perf\/\d+\.jpg$/.test(url.pathname)) {
     return new Response(readFileSync(join(process.env.YUMIKO_SMOKE_MEDIA, 'poster.jpg')), {
@@ -44,8 +51,10 @@ net.fetch = async (input, init) => {
   }
   if (url.hostname === 'plapi.cdnvideohub.com') {
     if (url.pathname.endsWith('/playlist')) {
-      return Response.json({ vt: 'fixture', items: [{ vkId: 'fixture', voiceStudio: 'AniLiberty', episode: 1 }] })
+      const episode = Number(url.searchParams.get('ep') ?? 1)
+      return Response.json({ vt: 'fixture', items: [{ vkId: `fixture-${episode}`, voiceStudio: 'AniLiberty', episode }] })
     }
+    if (testTransitions && url.pathname.endsWith('/fixture-3')) return Response.json({}, { status: 404 })
     return Response.json({ status: 'STATUS_OK', sources: { hlsUrl: `${media}/master.m3u8` } })
   }
   if (url.origin === media) {
